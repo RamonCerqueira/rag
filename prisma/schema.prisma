@@ -1,0 +1,499 @@
+// R.A.G. — Plataforma Multi-Tenant para Equipes Dev, Empresas & Freelancers
+// Prisma Schema Definition
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Priority {
+  BAIXA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+enum TaskStatus {
+  BACKLOG
+  A_FAZER
+  EM_ANDAMENTO
+  EM_REVISAO
+  CONCLUIDO
+  ARQUIVADO
+}
+
+enum ProjectStatus {
+  PLANEJAMENTO
+  ATIVO
+  EM_ESPERA
+  CONCLUIDO
+  ARQUIVADO
+}
+
+enum IdeaStatus {
+  CAPTURADA
+  EXPLORANDO
+  VALIDANDO
+  MVP
+  PROJETO
+  PAUSADA
+  ARQUIVADA
+}
+
+enum EventType {
+  COMPROMISSO
+  REUNIAO
+  TAREFA
+  LEMBRETE
+  ESTUDO
+  PESSOAL
+  PROJETO
+}
+
+enum RadarCategory {
+  ATENCAO
+  OPORTUNIDADE
+  PENDENCIA
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  TECH_LEAD
+  DEV
+  CLIENT
+}
+
+enum OrgPlan {
+  STARTER
+  PRO
+  STUDIO
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model User {
+  id            String               @id @default(uuid())
+  name          String
+  email         String               @unique
+  passwordHash  String?
+  avatarUrl     String?
+  role          String               @default("Dev")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  sessions      Session[]
+  memberships   OrganizationMember[]
+  invitations   Invitation[]         @relation("InvitedBy")
+
+  projects      Project[]
+  tasks         Task[]               @relation("TaskCreator")
+  assignedTasks Task[]               @relation("TaskAssignee")
+  taskComments  TaskComment[]
+  events        Event[]
+  ideas         Idea[]
+  focusSessions FocusSession[]
+  journal       JournalEntry[]
+  notifications Notification[]
+  notes         Note[]
+}
+
+model Session {
+  id           String        @id @default(uuid())
+  tokenHash    String        @unique
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrgId  String?
+  activeOrg    Organization? @relation(fields: [activeOrgId], references: [id], onDelete: SetNull)
+  expiresAt    DateTime
+  createdAt    DateTime      @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Organization {
+  id                 String               @id @default(uuid())
+  name               String
+  slug               String               @unique
+  segment            String?              @default("Software & Freela")
+  maxSeats           Int                  @default(1)
+  basePrice          Float                @default(59.9)
+  extraSeatPrice     Float                @default(19.9)
+  subscriptionStatus SubscriptionStatus   @default(TRIAL)
+  trialEndsAt        DateTime?
+  defaultHourlyRate  Float                @default(120)
+  plan               OrgPlan              @default(STARTER)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  members           OrganizationMember[]
+  teams             Team[]
+  invitations       Invitation[]
+  sessions          Session[]
+
+  projects          Project[]
+  tasks             Task[]
+  events            Event[]
+  ideas             Idea[]
+  focusSessions     FocusSession[]
+  journal           JournalEntry[]
+  notifications     Notification[]
+  notes             Note[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgRole      @default(DEV)
+  hourlyRate     Float?
+  createdAt      DateTime     @default(now())
+
+  teams          TeamMember[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId])
+}
+
+model Team {
+  id             String       @id @default(uuid())
+  name           String
+  description    String?
+  color          String       @default("#7C3AED")
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  members        TeamMember[]
+  projects       Project[]
+
+  @@index([organizationId])
+}
+
+model TeamMember {
+  id       String             @id @default(uuid())
+  teamId   String
+  team     Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  memberId String
+  member   OrganizationMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, memberId])
+  @@index([teamId])
+  @@index([memberId])
+}
+
+model Invitation {
+  id             String       @id @default(uuid())
+  token          String       @unique
+  email          String?
+  role           OrgRole      @default(DEV)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdById    String
+  createdBy      User         @relation("InvitedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([token])
+}
+
+model Project {
+  id             String        @id @default(uuid())
+  name           String
+  description    String?
+  status         ProjectStatus @default(ATIVO)
+  priority       Priority      @default(NORMAL)
+  progress       Int           @default(0) // 0 a 100
+  startDate      DateTime?
+  dueDate        DateTime?
+  technologies   String[]
+  tags           String[]
+  color          String?       @default("#6366f1")
+  websiteUrl     String?
+  githubUrl      String?
+  clientName     String?
+  hourlyRate     Float?
+  budgetHours    Int?
+  isPublicPortal Boolean       @default(false)
+  publicToken    String?       @unique
+  isArchived     Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  teamId         String?
+  team           Team?         @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tasks          Task[]
+  events         Event[]
+  milestones     Milestone[]
+  focusSessions  FocusSession[]
+  notes          Note[]
+  fromIdeaId     String?       @unique
+  fromIdea       Idea?         @relation(fields: [fromIdeaId], references: [id])
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([teamId])
+  @@index([status])
+}
+
+model Milestone {
+  id          String    @id @default(uuid())
+  title       String
+  dueDate     DateTime?
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Task {
+  id             String          @id @default(uuid())
+  title          String
+  description    String?
+  status         TaskStatus      @default(A_FAZER)
+  priority       Priority        @default(NORMAL)
+  dueDate        DateTime?
+  dueTime        String?         // ex: "14:00"
+  estimatedMin   Int?            @default(30)
+  spentMin       Int?            @default(0)
+  billable       Boolean         @default(true)
+  sprintName     String?
+  tags           String[]
+  notes          String?
+  isArchived     Boolean         @default(false)
+  completedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User            @relation("TaskCreator", fields: [userId], references: [id], onDelete: Cascade)
+
+  assigneeId     String?
+  assignee       User?           @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  projectId      String?
+  project        Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  checklist      ChecklistItem[]
+  comments       TaskComment[]
+  focusSessions  FocusSession[]
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([assigneeId])
+  @@index([projectId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model TaskComment {
+  id        String   @id @default(uuid())
+  content   String
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([taskId])
+}
+
+model ChecklistItem {
+  id          String   @id @default(uuid())
+  title       String
+  isCompleted Boolean  @default(false)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  taskId      String
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model Event {
+  id             String       @id @default(uuid())
+  title          String
+  description    String?
+  type           EventType    @default(COMPROMISSO)
+  startDate      DateTime
+  endDate        DateTime
+  startTime      String
+  endTime        String
+  location       String?
+  link           String?
+  participants   String[]     @default([])
+  checklist      Json?
+  notes          String?
+  isDone         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([startDate])
+}
+
+model Idea {
+  id             String       @id @default(uuid())
+  title          String
+  description    String?
+  problem        String?
+  solution       String?
+  targetAudience String?
+  potential      Int          @default(3) // 1 a 5
+  priority       Priority     @default(NORMAL)
+  status         IdeaStatus   @default(CAPTURADA)
+  notes          String?
+  tags           String[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  project        Project?
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([status])
+}
+
+model FocusSession {
+  id             String       @id @default(uuid())
+  title          String
+  durationMin    Int
+  startedAt      DateTime     @default(now())
+  endedAt        DateTime?
+  presetType     String       @default("pomodoro")
+  isCompleted    Boolean      @default(true)
+  billable       Boolean      @default(true)
+  hourlyRate     Float?
+  notes          String?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  taskId         String?
+  task           Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([startedAt])
+}
+
+model JournalEntry {
+  id             String       @id @default(uuid())
+  date           DateTime     @default(now())
+  happenings     String?
+  learnings      String?
+  decisions      String?
+  achievements   String?
+  issues         String?
+  timeCodingMin  Int          @default(0)
+  timeDesignMin  Int          @default(0)
+  timeStudyMin   Int          @default(0)
+  timeMeetingMin Int          @default(0)
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([date])
+}
+
+model Note {
+  id             String       @id @default(uuid())
+  title          String
+  content        String
+  tags           String[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model Notification {
+  id             String        @id @default(uuid())
+  title          String
+  message        String
+  type           RadarCategory @default(ATENCAO)
+  isRead         Boolean       @default(false)
+  link           String?
+  createdAt      DateTime      @default(now())
+
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([userId])
+}

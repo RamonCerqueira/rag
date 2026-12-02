@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="ragGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <radialGradient id="ragGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#04080F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#04080F"/>
+  <circle cx="64" cy="64" r="54" fill="url(#ragGlow)"/>
+  <circle cx="64" cy="64" r="46" stroke="url(#ragGrad)" stroke-width="2.5" stroke-dasharray="18 8 4 8" opacity="0.75"/>
+  <circle cx="64" cy="64" r="38" stroke="#22D3EE" stroke-width="1.2" opacity="0.35"/>
+  <path d="M44 90V38H67C76.5 38 83 43.5 83 52.5C83 59.5 78.8 64.5 71.8 66.4L85 90H72.5L60.8 68.2H54.5V90H44ZM54.5 59.2H65.8C70.4 59.2 73 56.8 73 52.6C73 48.5 70.4 46.2 65.8 46.2H54.5V59.2Z" fill="url(#ragGrad)"/>
+  <circle cx="106" cy="40" r="3.5" fill="#22D3EE"/>
+  <circle cx="22" cy="88" r="2.8" fill="#7C3AED"/>
+</svg>
