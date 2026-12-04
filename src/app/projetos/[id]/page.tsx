@@ -169,6 +169,29 @@ export default function ProjetoDetailPage() {
                   Copiar Link do Cliente
                 </button>
               )}
+              {project.githubUrl && (
+                <button
+                  onClick={async () => {
+                    const res = await fetch("/api/integrations/github/sync-issues", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ projectId: project.id }),
+                    });
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                      await RAGStore.hydrateFromServer(true);
+                      loadData();
+                      alert(json.message);
+                    } else {
+                      alert(json.error || "Erro ao sincronizar issues do GitHub.");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-white/5 hover:bg-white/10 text-zinc-200 border border-white/15"
+                >
+                  <Github className="w-3 h-3" />
+                  <span>Sincronizar Issues</span>
+                </button>
+              )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               {project.name}

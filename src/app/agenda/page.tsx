@@ -320,6 +320,21 @@ export default function AgendaPage() {
                     </div>
 
                     <div className="flex items-center gap-2 self-end sm:self-center">
+                      <a
+                        href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+                          ev.title
+                        )}&dates=${ev.startDate.replace(/-/g, "")}T${ev.startTime.replace(":", "")}00/${(
+                          ev.endDate || ev.startDate
+                        ).replace(/-/g, "")}T${(ev.endTime || ev.startTime).replace(":", "")}00&details=${encodeURIComponent(
+                          ev.description || ev.notes || "Agendado via R.A.G. Workspace"
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2 py-1.5 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-cyan-300 border border-white/10 font-mono text-[10px] font-bold transition-colors"
+                        title="Adicionar ao Google Calendar"
+                      >
+                        + GCal
+                      </a>
                       {ev.link && (
                         <a
                           href={ev.link}

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifySquadDiscord } from "@/lib/discord-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +143,13 @@ export async function POST(
         },
       });
     }
+
+    void notifySquadDiscord(
+      integration.organizationId,
+      `🐙 **GitHub**: ${summary}${
+        updatedTasksCount > 0 ? ` · **${updatedTasksCount} task(s) movida(s) automaticamente!**` : ""
+      }`
+    );
 
     return NextResponse.json({
       success: true,

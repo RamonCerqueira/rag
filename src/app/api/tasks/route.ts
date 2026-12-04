@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { TaskSchema } from "@/schemas/rag.schema";
 import { requireAuthContext } from "@/lib/auth";
 import { parseDateOnly, serializeTask } from "@/lib/server-user";
+import { notifySquadDiscord } from "@/lib/discord-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,13 @@ export async function POST(req: Request) {
         comments: { include: { author: { select: { name: true } } } },
       },
     });
+
+    void notifySquadDiscord(
+      orgId,
+      `📌 **Nova Task [${created.priority}]**: ${created.title}${
+        created.assignee?.name ? ` · Responsável: **${created.assignee.name}**` : ""
+      } *(por ${auth.ctx.user.name})*`
+    );
 
     return NextResponse.json({ success: true, data: serializeTask(created) }, { status: 201 });
   } catch (error: unknown) {

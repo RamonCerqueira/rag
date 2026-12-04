@@ -43,6 +43,7 @@ export default function TarefasPage() {
   const [viewMode, setViewMode] = useState<TaskViewMode>("lista");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("ALL");
   const [selectedPriority, setSelectedPriority] = useState<string>("ALL");
+  const [onlyMyTasks, setOnlyMyTasks] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Modal State
@@ -62,7 +63,9 @@ export default function TarefasPage() {
   }, []);
 
   const filteredTasks = useMemo(() => {
+    const myId = RAGStore.getUser().id;
     return tasks.filter((t) => {
+      if (onlyMyTasks && t.assigneeId && t.assigneeId !== myId) return false;
       if (selectedProjectId !== "ALL" && t.projectId !== selectedProjectId) return false;
       if (selectedPriority !== "ALL" && t.priority !== selectedPriority) return false;
       if (searchQuery.trim()) {
@@ -73,7 +76,7 @@ export default function TarefasPage() {
       }
       return true;
     });
-  }, [tasks, selectedProjectId, selectedPriority, searchQuery]);
+  }, [tasks, onlyMyTasks, selectedProjectId, selectedPriority, searchQuery]);
 
   const handleToggleTaskStatus = (id: string, currentStatus: TaskStatus) => {
     const newStatus = currentStatus === "CONCLUIDO" ? "A_FAZER" : "CONCLUIDO";
@@ -237,8 +240,20 @@ export default function TarefasPage() {
           />
         </div>
 
-        {/* Project & Priority Selectors */}
-        <div className="flex items-center gap-2">
+        {/* Project, Team & Priority Selectors */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyMyTasks(!onlyMyTasks)}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border transition-colors ${
+              onlyMyTasks
+                ? "bg-cyan-500/20 text-cyan-200 border-cyan-400/40"
+                : "bg-[#0c0d14] text-zinc-400 border-white/10 hover:text-white"
+            }`}
+          >
+            {onlyMyTasks ? "Minhas Tasks" : "Toda a Equipe"}
+          </button>
+
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}

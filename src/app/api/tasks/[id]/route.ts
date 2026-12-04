@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { TaskSchema } from "@/schemas/rag.schema";
 import { requireAuthContext } from "@/lib/auth";
 import { parseDateOnly, serializeTask } from "@/lib/server-user";
+import { notifySquadDiscord } from "@/lib/discord-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -130,6 +131,13 @@ export async function PUT(
         },
       });
     });
+
+    if (validated.status === "CONCLUIDO" && existing.status !== "CONCLUIDO") {
+      void notifySquadDiscord(
+        orgId,
+        `✅ **Task Concluída**: ${updated.title} *(por ${auth.ctx.user.name})*`
+      );
+    }
 
     return NextResponse.json({ success: true, data: serializeTask(updated) });
   } catch (error: unknown) {
