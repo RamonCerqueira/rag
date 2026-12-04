@@ -9,6 +9,7 @@ import {
   serializeFocusSession,
   serializeJournalEntry,
   serializeNotification,
+  serializeBugRecord,
   buildRadarFromData,
 } from "@/lib/server-user";
 
@@ -44,6 +45,7 @@ export async function GET() {
       rawNotifs,
       rawMembers,
       rawTeams,
+      rawBugs,
     ] = await Promise.all([
       prisma.task.findMany({
         where: { organizationId: orgId },
@@ -99,6 +101,15 @@ export async function GET() {
         },
         orderBy: { createdAt: "asc" },
       }),
+      prisma.bugRecord.findMany({
+        where: { organizationId: orgId },
+        include: {
+          project: { select: { name: true } },
+          reportedBy: { select: { name: true } },
+          resolvedBy: { select: { name: true } },
+        },
+        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      }),
     ]);
 
     const tasks = rawTasks.map(serializeTask);
@@ -113,6 +124,7 @@ export async function GET() {
     const focusSessions = rawFocus.map(serializeFocusSession);
     const journalEntries = rawJournal.map(serializeJournalEntry);
     const notifications = rawNotifs.map(serializeNotification);
+    const bugs = rawBugs.map(serializeBugRecord);
     const radarItems = buildRadarFromData(tasks, projects, events, ideas);
 
     return NextResponse.json({
@@ -148,6 +160,7 @@ export async function GET() {
         focusSessions,
         journalEntries,
         notifications,
+        bugs,
         radarItems,
       },
     });

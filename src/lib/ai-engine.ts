@@ -404,3 +404,141 @@ Descrição: ${desc || "Não informada"}`,
     analysis: localAnalysis,
   };
 }
+
+export async function diagnoseBugWithAI(params: {
+  organizationId: string;
+  title: string;
+  errorSnippet?: string;
+  tags?: string[];
+  environment?: string;
+}): Promise<{
+  provider: string;
+  rootCause: string;
+  solution: string;
+  prevention: string;
+  similarBugs: Array<{ id: string; title: string; solution?: string | null; projectName?: string }>;
+}> {
+  const [integration, resolvedBugs] = await Promise.all([
+    prisma.organizationIntegration.findUnique({ where: { organizationId: params.organizationId } }),
+    prisma.bugRecord.findMany({
+      where: { organizationId: params.organizationId, status: "RESOLVIDO" },
+      include: { project: { select: { name: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 60,
+    }),
+  ]);
+
+  const needleText = `${params.title} ${params.errorSnippet || ""} ${(params.tags || []).join(" ")}`.toLowerCase();
+  const tokens = Array.from(
+    new Set(
+      needleText
+        .replace(/[^a-z0-9áéíóúâêîôûãõç_.-]+/gi, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 3)
+    )
+  );
+
+  const scored = resolvedBugs
+    .map((b) => {
+      const hay = `${b.title} ${b.errorSnippet || ""} ${b.rootCause || ""} ${b.solution || ""} ${b.tags.join(" ")}`.toLowerCase();
+      let score = 0;
+      for (const t of tokens) {
+        if (hay.includes(t)) score += t.length >= 6 ? 3 : 1;
+      }
+      return { bug: b, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  const similarBugs = scored.map(({ bug }) => ({
+    id: bug.id,
+    title: bug.title,
+    solution: bug.solution,
+    projectName: bug.project?.name,
+  }));
+
+  const libraryContext =
+    scored.length > 0
+      ? scored
+          .map(
+            ({ bug }, idx) =>
+              `#${idx + 1} [${bug.project?.name || "Geral"}] ${bug.title}\nErro: ${bug.errorSnippet || "—"}\nCausa: ${bug.rootCause || "—"}\nSolução: ${bug.solution || "—"}`
+          )
+          .join("\n\n")
+      : "Nenhum bug semelhante resolvido ainda na biblioteca interna.";
+
+  const systemPrompt =
+    "Você é o Tech Lead de Debugging do R.A.G. Responda EXCLUSIVAMENTE em JSON válido (sem markdown) no formato: {\"rootCause\":\"...\",\"solution\":\"...\",\"prevention\":\"...\"}. Seja objetivo, técnico e em PT-BR.";
+
+  const userPrompt = [
+    `Novo bug relatado (${params.environment || "PROD"}):`,
+    `Título: ${params.title}`,
+    `Erro / Stack trace: ${params.errorSnippet || "Não informado"}`,
+    `Tags: ${(params.tags || []).join(", ") || "Nenhuma"}`,
+    ``,
+    `Bugs parecidos já resolvidos na biblioteca da equipe:`,
+    libraryContext,
+  ].join("\n");
+
+  const llm = await callExternalLLM({
+    provider: integration?.aiProvider || "local",
+    apiKey: integration?.aiApiKey,
+    model: integration?.aiModel,
+    systemPrompt,
+    userPrompt,
+  });
+
+  if (llm) {
+    try {
+      const cleaned = llm.text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed.rootCause || parsed.solution) {
+        return {
+          provider: llm.provider,
+          rootCause: String(parsed.rootCause || ""),
+          solution: String(parsed.solution || ""),
+          prevention: String(parsed.prevention || ""),
+          similarBugs,
+        };
+      }
+    } catch {
+      return {
+        provider: llm.provider,
+        rootCause: "Diagnóstico gerado pela IA",
+        solution: llm.text,
+        prevention: "Adicionar teste automatizado cobrindo este cenário.",
+        similarBugs,
+      };
+    }
+  }
+
+  // Fallback local inteligente usando a própria Biblioteca de Bugs da equipe
+  if (scored.length > 0) {
+    const top = scored[0].bug;
+    return {
+      provider: "Biblioteca R.A.G. (Match Local)",
+      rootCause:
+        top.rootCause ||
+        `Padrão muito semelhante ao bug já resolvido "${top.title}".`,
+      solution:
+        top.solution ||
+        `Consulte o registro "${top.title}" na biblioteca para reaplicar o fix.`,
+      prevention:
+        top.prevention ||
+        "Documentar a solução definitiva e considerar um teste de regressão para evitar recorrência.",
+      similarBugs,
+    };
+  }
+
+  return {
+    provider: "Motor Inteligente R.A.G. (Local)",
+    rootCause:
+      "Sem match prévio na biblioteca da equipe. Verifique logs completos, variáveis de ambiente e tipos/contratos de API envolvidos.",
+    solution:
+      "1) Reproduza o erro isoladamente em ambiente LOCAL.\n2) Valide payload, schema do banco e versão de dependências.\n3) Ao corrigir, salve o diff/PR aqui para acelerar futuras ocorrências.",
+    prevention:
+      "Adicionar validação de entrada e cobertura de teste para este fluxo crítico.",
+    similarBugs: [],
+  };
+}

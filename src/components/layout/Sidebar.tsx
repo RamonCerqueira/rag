@@ -49,6 +49,7 @@ export function Sidebar({ onOpenCapture }: SidebarProps) {
     { name: "AGENDA", href: "/agenda", glyph: "◫", hotkey: "A" },
     { name: "TAREFAS", href: "/tarefas", glyph: "✓", hotkey: "T" },
     { name: "PROJETOS", href: "/projetos", glyph: "◈", hotkey: "P" },
+    { name: "BUGS", href: "/bugs", glyph: "❖", hotkey: "B" },
     { name: "IDEIAS", href: "/ideias", glyph: "✦", hotkey: "I" },
     { name: "FOCO", href: "/foco", glyph: "◴", hotkey: "F" },
     { name: "DIÁRIO", href: "/diario", glyph: "≡", hotkey: "L" },

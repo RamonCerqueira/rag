@@ -8,6 +8,7 @@ import {
   RadarItem,
   NotificationItem,
   ChecklistItem,
+  BugRecord,
 } from "@/types/rag.types";
 
 /**
@@ -330,6 +331,56 @@ export function serializeNotification(n: {
     isRead: n.isRead,
     link: n.link ?? undefined,
     createdAt: n.createdAt.toISOString(),
+  };
+}
+
+export function serializeBugRecord(b: {
+  id: string;
+  title: string;
+  status: BugRecord["status"];
+  severity: BugRecord["severity"];
+  environment: BugRecord["environment"];
+  errorSnippet: string | null;
+  rootCause: string | null;
+  solution: string | null;
+  prevention: string | null;
+  tags: string[];
+  commitOrPrUrl: string | null;
+  occurrences: number;
+  lastOccurredAt: Date;
+  resolvedAt: Date | null;
+  projectId: string | null;
+  project?: { name: string } | null;
+  reportedById: string;
+  reportedBy?: { name: string } | null;
+  resolvedById: string | null;
+  resolvedBy?: { name: string } | null;
+  createdAt: Date;
+  updatedAt: Date;
+}): BugRecord {
+  return {
+    id: b.id,
+    title: b.title,
+    status: b.status,
+    severity: b.severity,
+    environment: b.environment,
+    errorSnippet: b.errorSnippet ?? undefined,
+    rootCause: b.rootCause ?? undefined,
+    solution: b.solution ?? undefined,
+    prevention: b.prevention ?? undefined,
+    tags: b.tags ?? [],
+    commitOrPrUrl: b.commitOrPrUrl ?? undefined,
+    occurrences: b.occurrences,
+    lastOccurredAt: b.lastOccurredAt.toISOString(),
+    resolvedAt: b.resolvedAt?.toISOString(),
+    projectId: b.projectId ?? undefined,
+    projectName: b.project?.name ?? undefined,
+    reportedById: b.reportedById,
+    reportedByName: b.reportedBy?.name ?? undefined,
+    resolvedById: b.resolvedById ?? undefined,
+    resolvedByName: b.resolvedBy?.name ?? undefined,
+    createdAt: b.createdAt.toISOString(),
+    updatedAt: b.updatedAt.toISOString(),
   };
 }
 

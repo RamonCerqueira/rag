@@ -278,3 +278,32 @@ export interface ParsedCommand {
   description?: string;
   confidence: number;
 }
+
+export type BugStatus = "ABERTO" | "INVESTIGANDO" | "RESOLVIDO";
+export type BugSeverity = "BAIXA" | "MEDIA" | "ALTA" | "CRITICA";
+export type BugEnvironment = "PROD" | "STAGING" | "LOCAL";
+
+export interface BugRecord {
+  id: string;
+  title: string;
+  status: BugStatus;
+  severity: BugSeverity;
+  environment: BugEnvironment;
+  errorSnippet?: string;
+  rootCause?: string;
+  solution?: string;
+  prevention?: string;
+  tags: string[];
+  commitOrPrUrl?: string;
+  occurrences: number;
+  lastOccurredAt: string;
+  resolvedAt?: string;
+  projectId?: string;
+  projectName?: string;
+  reportedById: string;
+  reportedByName?: string;
+  resolvedById?: string;
+  resolvedByName?: string;
+  createdAt: string;
+  updatedAt: string;
+}

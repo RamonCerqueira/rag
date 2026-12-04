@@ -81,6 +81,25 @@ enum SubscriptionStatus {
   CANCELED
 }
 
+enum BugStatus {
+  ABERTO
+  INVESTIGANDO
+  RESOLVIDO
+}
+
+enum BugSeverity {
+  BAIXA
+  MEDIA
+  ALTA
+  CRITICA
+}
+
+enum BugEnvironment {
+  PROD
+  STAGING
+  LOCAL
+}
+
 model User {
   id            String               @id @default(uuid())
   name          String
@@ -105,6 +124,8 @@ model User {
   journal       JournalEntry[]
   notifications Notification[]
   notes         Note[]
+  reportedBugs  BugRecord[]          @relation("BugReporter")
+  resolvedBugs  BugRecord[]          @relation("BugResolver")
 }
 
 model Session {
@@ -149,6 +170,7 @@ model Organization {
   journal           JournalEntry[]
   notifications     Notification[]
   notes             Note[]
+  bugs              BugRecord[]
   integration       OrganizationIntegration?
 }
 
@@ -284,6 +306,7 @@ model Project {
   milestones     Milestone[]
   focusSessions  FocusSession[]
   notes          Note[]
+  bugs           BugRecord[]
   fromIdeaId     String?       @unique
   fromIdea       Idea?         @relation(fields: [fromIdeaId], references: [id])
 
@@ -530,4 +553,40 @@ model Notification {
 
   @@index([organizationId])
   @@index([userId])
+}
+
+model BugRecord {
+  id             String         @id @default(uuid())
+  title          String
+  status         BugStatus      @default(ABERTO)
+  severity       BugSeverity    @default(MEDIA)
+  environment    BugEnvironment @default(PROD)
+  errorSnippet   String?
+  rootCause      String?
+  solution       String?
+  prevention     String?
+  tags           String[]
+  commitOrPrUrl  String?
+  occurrences    Int            @default(1)
+  lastOccurredAt DateTime       @default(now())
+  resolvedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  projectId      String?
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  reportedById   String
+  reportedBy     User           @relation("BugReporter", fields: [reportedById], references: [id], onDelete: Cascade)
+
+  resolvedById   String?
+  resolvedBy     User?          @relation("BugResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([projectId])
+  @@index([status])
+  @@index([severity])
 }

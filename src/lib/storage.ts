@@ -15,6 +15,7 @@ import {
   MemberItem,
   TeamItem,
   TaskComment,
+  BugRecord,
 } from "@/types/rag.types";
 import {
   seedTasks,
@@ -54,6 +55,7 @@ const STORAGE_KEYS = {
   JOURNAL: "rag_journal_v2",
   RADAR: "rag_radar_v2",
   NOTIFICATIONS: "rag_notifications_v2",
+  BUGS: "rag_bugs_v2",
 };
 
 export type SyncStatus = "connecting" | "online" | "offline";
@@ -167,6 +169,7 @@ export const RAGStore = {
       focusSessions: FocusSession[];
       journalEntries: JournalEntry[];
       notifications: NotificationItem[];
+      bugs?: BugRecord[];
       radarItems: RadarItem[];
     }>("/api/bootstrap");
 
@@ -184,6 +187,7 @@ export const RAGStore = {
       setStored(STORAGE_KEYS.FOCUS, res.data.focusSessions, true);
       setStored(STORAGE_KEYS.JOURNAL, res.data.journalEntries, true);
       setStored(STORAGE_KEYS.NOTIFICATIONS, res.data.notifications, true);
+      if (res.data.bugs) setStored(STORAGE_KEYS.BUGS, res.data.bugs, true);
       setStored(STORAGE_KEYS.RADAR, res.data.radarItems, true);
       syncState = {
         status: "online",
@@ -799,6 +803,132 @@ export const RAGStore = {
         body: JSON.stringify({ id }),
       });
     }
+  },
+
+  // BUGS LIBRARY (Base de Conhecimento de Bugs & Soluções)
+  getBugs(): BugRecord[] {
+    return getStored<BugRecord[]>(STORAGE_KEYS.BUGS, []);
+  },
+
+  async saveBug(
+    bug: Partial<BugRecord> & { title: string }
+  ): Promise<BugRecord> {
+    const bugs = this.getBugs();
+    const now = new Date().toISOString();
+    const currentUser = this.getUser();
+    const projects = this.getProjects();
+    const projectName = bug.projectId
+      ? projects.find((p) => p.id === bug.projectId)?.name
+      : undefined;
+
+    if (bug.id) {
+      const index = bugs.findIndex((b) => b.id === bug.id);
+      if (index >= 0) {
+        const updated: BugRecord = {
+          ...bugs[index],
+          ...bug,
+          projectName: bug.projectId ? projectName : undefined,
+          resolvedAt:
+            bug.status === "RESOLVIDO"
+              ? bugs[index].resolvedAt || now
+              : bug.status
+              ? undefined
+              : bugs[index].resolvedAt,
+          resolvedByName:
+            bug.status === "RESOLVIDO"
+              ? bugs[index].resolvedByName || currentUser.name
+              : bugs[index].resolvedByName,
+          updatedAt: now,
+        };
+        bugs[index] = updated;
+        setStored(STORAGE_KEYS.BUGS, bugs);
+        emitToast(`Bug "${updated.title}" atualizado`);
+
+        const res = await apiRequest<BugRecord>(
+          `/api/bugs/${encodeURIComponent(updated.id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(bug),
+          }
+        );
+        if (res.ok && res.data) {
+          const refreshed = this.getBugs().map((b) =>
+            b.id === updated.id ? res.data! : b
+          );
+          setStored(STORAGE_KEYS.BUGS, refreshed);
+          return res.data;
+        }
+        return updated;
+      }
+    }
+
+    const tempId = `bug-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const status = bug.status || (bug.solution?.trim() ? "RESOLVIDO" : "ABERTO");
+    const newBug: BugRecord = {
+      id: tempId,
+      title: bug.title.trim(),
+      status,
+      severity: bug.severity || "MEDIA",
+      environment: bug.environment || "PROD",
+      errorSnippet: bug.errorSnippet,
+      rootCause: bug.rootCause,
+      solution: bug.solution,
+      prevention: bug.prevention,
+      tags: bug.tags || [],
+      commitOrPrUrl: bug.commitOrPrUrl,
+      occurrences: bug.occurrences || 1,
+      lastOccurredAt: now,
+      resolvedAt: status === "RESOLVIDO" ? now : undefined,
+      projectId: bug.projectId,
+      projectName,
+      reportedById: currentUser.id,
+      reportedByName: currentUser.name,
+      resolvedById: status === "RESOLVIDO" ? currentUser.id : undefined,
+      resolvedByName: status === "RESOLVIDO" ? currentUser.name : undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    bugs.unshift(newBug);
+    setStored(STORAGE_KEYS.BUGS, bugs);
+    emitToast(`Bug "${newBug.title}" salvo na biblioteca`);
+
+    const res = await apiRequest<BugRecord>("/api/bugs", {
+      method: "POST",
+      body: JSON.stringify(bug),
+    });
+    if (res.ok && res.data) {
+      const synced = this.getBugs().map((b) => (b.id === tempId ? res.data! : b));
+      setStored(STORAGE_KEYS.BUGS, synced);
+      return res.data;
+    }
+    return newBug;
+  },
+
+  async incrementBugOccurrence(id: string): Promise<void> {
+    const bugs = this.getBugs();
+    const target = bugs.find((b) => b.id === id);
+    if (!target) return;
+    target.occurrences += 1;
+    target.lastOccurredAt = new Date().toISOString();
+    setStored(STORAGE_KEYS.BUGS, bugs);
+    emitToast(`Recorrência registrada (#${target.occurrences})`, "info");
+
+    const res = await apiRequest<BugRecord>(`/api/bugs/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "incrementOccurrence" }),
+    });
+    if (res.ok && res.data) {
+      const synced = this.getBugs().map((b) => (b.id === id ? res.data! : b));
+      setStored(STORAGE_KEYS.BUGS, synced);
+    }
+  },
+
+  deleteBug(id: string): void {
+    const bugs = this.getBugs().filter((b) => b.id !== id);
+    setStored(STORAGE_KEYS.BUGS, bugs);
+    emitToast("Registro de bug removido");
+    void apiRequest(`/api/bugs/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 
   // GLOBAL SEARCH (Ctrl + K)

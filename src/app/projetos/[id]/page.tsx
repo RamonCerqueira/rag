@@ -25,6 +25,7 @@ import {
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { formatMinutes, getLocalDateStr } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
+import { BugLibraryView } from "@/components/bugs/BugLibraryView";
 
 export default function ProjetoDetailPage() {
   const params = useParams();
@@ -35,7 +36,8 @@ export default function ProjetoDetailPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
   const [members, setMembers] = useState<MemberItem[]>([]);
-  const [activeTab, setActiveTab] = useState<"tarefas" | "milestones" | "stack" | "foco">("tarefas");
+  const [bugsCount, setBugsCount] = useState(0);
+  const [activeTab, setActiveTab] = useState<"tarefas" | "bugs" | "milestones" | "stack" | "foco">("tarefas");
 
   // New task modal
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
@@ -50,6 +52,7 @@ export default function ProjetoDetailPage() {
     const sessions = RAGStore.getFocusSessions().filter((f) => f.projectId === projectId);
     setFocusSessions(sessions);
     setMembers(RAGStore.getMembers());
+    setBugsCount(RAGStore.getBugs().filter((b) => b.projectId === projectId).length);
   };
 
   useEffect(() => {
@@ -258,7 +261,7 @@ export default function ProjetoDetailPage() {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2">
         <button
           onClick={() => setActiveTab("tarefas")}
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
@@ -268,6 +271,16 @@ export default function ProjetoDetailPage() {
           }`}
         >
           Tarefas do Projeto ({tasks.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("bugs")}
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            activeTab === "bugs"
+              ? "bg-rose-600 text-white"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          Bugs & Soluções ({bugsCount})
         </button>
         <button
           onClick={() => setActiveTab("milestones")}
@@ -365,6 +378,11 @@ export default function ProjetoDetailPage() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Tab: BUGS & SOLUÇÕES */}
+      {activeTab === "bugs" && (
+        <BugLibraryView projectId={project.id} projectName={project.name} compact />
       )}
 
       {/* Tab: MILESTONES */}
