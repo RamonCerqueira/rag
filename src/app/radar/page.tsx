@@ -21,6 +21,7 @@ export default function RadarPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [radarSignals, setRadarSignals] = useState<RadarItem[]>([]);
+  const [scope, setScope] = useState<"mine" | "team">("mine");
 
   const loadData = () => {
     setTasks(RAGStore.getTasks());
@@ -37,17 +38,25 @@ export default function RadarPage() {
   }, []);
 
   const todayStr = getLocalDateStr();
+  const myId = RAGStore.getUser().id;
+  const scopedTasks = useMemo(
+    () =>
+      scope === "team"
+        ? tasks
+        : tasks.filter((t) => !t.assigneeId || t.assigneeId === myId),
+    [tasks, scope, myId]
+  );
 
   // 1. ATENÇÃO
   const attentionItems = useMemo(() => {
     const list: any[] = [];
-    tasks
+    scopedTasks
       .filter((t) => t.dueDate && t.dueDate < todayStr && t.status !== "CONCLUIDO" && t.status !== "ARQUIVADO")
       .forEach((t) => {
         list.push({
           id: `att-t-${t.id}`,
           title: `TASK ATRASADA: ${t.title}`,
-          description: `Prazo ${t.dueDate} estourado. Prioridade: ${t.priority}`,
+          description: `Prazo ${t.dueDate} estourado. Prioridade: ${t.priority}${t.assigneeName ? ` · @${t.assigneeName}` : ""}`,
           urgency: "CRÍTICA",
           actionLabel: "DESTRAVAR",
           url: "/tarefas",
@@ -168,11 +177,28 @@ export default function RadarPage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
+          <div className="inline-flex rounded-lg bg-[#0A0A0A] border border-[#1C1C1C] p-0.5 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={`px-2.5 py-1 rounded-md font-bold ${
+                scope === "mine" ? "bg-[#7C3AED] text-white" : "text-zinc-400"
+              }`}
+            >
+              MINHA VISÃO
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("team")}
+              className={`px-2.5 py-1 rounded-md font-bold ${
+                scope === "team" ? "bg-[#7C3AED] text-white" : "text-zinc-400"
+              }`}
+            >
+              EQUIPE
+            </button>
+          </div>
           <span className="px-2.5 py-1 rounded bg-[#0A0A0A] border border-[#1C1C1C] text-emerald-400 font-bold">
             SCAN: ATIVO
-          </span>
-          <span className="px-2.5 py-1 rounded bg-[#0A0A0A] border border-[#1C1C1C] text-[#7C3AED] font-bold">
-            TEMPO REAL
           </span>
         </div>
       </div>

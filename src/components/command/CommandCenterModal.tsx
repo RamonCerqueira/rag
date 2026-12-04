@@ -38,9 +38,9 @@ export function CommandCenterModal({ isOpen, onClose, initialQuery = "" }: Comma
     }
   }, [isOpen, initialQuery]);
 
-  // Parse natural language in real-time
+  // Parse natural language in real-time (inclui @menção de membros da equipe)
   const parsed = useMemo(() => {
-    const result = parseNaturalLanguageCommand(input, projects);
+    const result = parseNaturalLanguageCommand(input, projects, RAGStore.getMembers());
     if (manualTypeOverride) {
       return { ...result, type: manualTypeOverride as any };
     }
@@ -80,6 +80,7 @@ export function CommandCenterModal({ isOpen, onClose, initialQuery = "" }: Comma
         dueDate: parsed.date,
         dueTime: parsed.time,
         projectId: parsed.projectId,
+        assigneeId: parsed.assigneeId,
         tags: ["Captura Rápida"],
         estimatedMin: 30,
       });

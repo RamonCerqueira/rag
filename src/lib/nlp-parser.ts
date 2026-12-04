@@ -1,9 +1,10 @@
-import { ParsedCommand, Priority, Project } from "@/types/rag.types";
+import { ParsedCommand, Priority, Project, MemberItem } from "@/types/rag.types";
 import { format, addDays, nextDay } from "date-fns";
 
 export function parseNaturalLanguageCommand(
-  input: string, 
-  availableProjects: Project[] = []
+  input: string,
+  availableProjects: Project[] = [],
+  availableMembers: MemberItem[] = []
 ): ParsedCommand {
   const text = input.trim();
   if (!text) {
@@ -48,6 +49,26 @@ export function parseNaturalLanguageCommand(
       matchedProjectId = project.id;
       matchedProjectName = project.name;
       break;
+    }
+  }
+
+  // 2.5. Extrai responsável via @menção (ex: "@lucas" ou "@ramon")
+  let matchedAssigneeId: string | undefined;
+  let matchedAssigneeName: string | undefined;
+  let matchedMentionToken: string | undefined;
+  const mentionMatch = text.match(/@([a-zA-ZÀ-ÿ0-9._-]+)/);
+  if (mentionMatch && availableMembers.length > 0) {
+    const token = mentionMatch[1].toLowerCase();
+    const member = availableMembers.find(
+      (m) =>
+        m.name.toLowerCase().startsWith(token) ||
+        m.name.toLowerCase().split(" ")[0] === token ||
+        m.email.toLowerCase().startsWith(token)
+    );
+    if (member) {
+      matchedAssigneeId = member.userId;
+      matchedAssigneeName = member.name;
+      matchedMentionToken = mentionMatch[0];
     }
   }
 
@@ -132,6 +153,11 @@ export function parseNaturalLanguageCommand(
   cleanTitle = cleanTitle.replace(/\b[0-2]?[0-9]h([0-5][0-9])?\b/gi, "");
   cleanTitle = cleanTitle.replace(/\b(urgente|alta prioridade|baixa prioridade)\b/gi, "");
 
+  // Remove @menção do título limpo
+  if (matchedMentionToken) {
+    cleanTitle = cleanTitle.replace(matchedMentionToken, "");
+  }
+
   // If project was mentioned as "do Care System" or "no GooAgro", keep the core action clean
   if (matchedProjectName) {
     cleanTitle = cleanTitle.replace(new RegExp(`(do|no|para o|em)\\s+${matchedProjectName}`, "gi"), `[${matchedProjectName}]`);
@@ -155,6 +181,8 @@ export function parseNaturalLanguageCommand(
     time: targetTime,
     projectId: matchedProjectId,
     projectName: matchedProjectName,
+    assigneeId: matchedAssigneeId,
+    assigneeName: matchedAssigneeName,
     priority,
     confidence,
   };

@@ -190,21 +190,63 @@ function FocusContent() {
           className="inline-flex items-center gap-1 hover:text-[#F5F5F5] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          BACK
+          VOLTAR
         </button>
 
         <span className="text-[11px] tracking-widest uppercase text-[#8A8A8A]">
-          R.A.G. // FOCUS COCKPIT
+          R.A.G. // MODO FOCO
         </span>
 
         <button
           onClick={() => setSoundEnabled(!soundEnabled)}
           className="hover:text-[#F5F5F5] transition-colors"
-          title="Toggle Audio Chime"
+          title="Ativar/Desativar Som"
         >
           {soundEnabled ? <Volume2 className="w-4 h-4 text-[#7C3AED]" /> : <VolumeX className="w-4 h-4 text-[#555555]" />}
         </button>
       </div>
+
+      {/* Seletor rápido das minhas tasks atribuídas */}
+      {!isRunning && (
+        <div className="rounded-xl border border-[#1C1C1C] bg-[#0A0A0A] p-3">
+          <select
+            value={selectedTaskId}
+            onChange={(e) => {
+              const id = e.target.value;
+              setSelectedTaskId(id);
+              if (!id) {
+                setFocusTitle("Sessão de Foco Livre");
+                setProjectName("GERAL");
+                setTaskCode("FOCUS_0001");
+                return;
+              }
+              const found = RAGStore.getTasks().find((t) => t.id === id);
+              if (found) {
+                setFocusTitle(found.title);
+                const codeNum = found.id.replace(/[^0-9]/g, "").slice(-4) || "0842";
+                setTaskCode(`TASK_${codeNum}`);
+                const proj = RAGStore.getProjects().find((p) => p.id === found.projectId);
+                setProjectName(proj ? proj.name.toUpperCase() : "GERAL");
+              }
+            }}
+            className="w-full bg-[#050505] border border-[#1C1C1C] rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#7C3AED]"
+          >
+            <option value="">Sessão de Foco Livre (ou escolha uma task atribuída a você)</option>
+            {RAGStore.getTasks()
+              .filter(
+                (t) =>
+                  t.status !== "CONCLUIDO" &&
+                  t.status !== "ARQUIVADO" &&
+                  (!t.assigneeId || t.assigneeId === RAGStore.getUser().id)
+              )
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  [{t.priority}] {t.title}
+                </option>
+              ))}
+          </select>
+        </div>
+      )}
 
       {/* Main Focus Panel */}
       <div className="rounded-2xl border border-[#1C1C1C] bg-[#0A0A0A] p-8 sm:p-12 text-center space-y-8 shadow-tech-sm relative overflow-hidden">

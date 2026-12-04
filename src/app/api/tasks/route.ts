@@ -96,6 +96,21 @@ export async function POST(req: Request) {
       },
     });
 
+    if (resolvedAssigneeId && resolvedAssigneeId !== auth.ctx.user.id) {
+      await prisma.notification
+        .create({
+          data: {
+            title: "Nova task atribuída a você",
+            message: `${auth.ctx.user.name} atribuiu "${created.title}" para você.`,
+            type: created.priority === "URGENTE" ? "ATENCAO" : "PENDENCIA",
+            link: "/tarefas",
+            organizationId: orgId,
+            userId: resolvedAssigneeId,
+          },
+        })
+        .catch(() => {});
+    }
+
     void notifySquadDiscord(
       orgId,
       `📌 **Nova Task [${created.priority}]**: ${created.title}${

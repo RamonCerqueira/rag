@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { RAGStore, subscribeToStore } from "@/lib/storage";
-import { Project, Task, FocusSession } from "@/types/rag.types";
+import { Project, Task, FocusSession, MemberItem } from "@/types/rag.types";
 import { 
   FolderKanban, 
   ArrowLeft, 
@@ -34,11 +34,13 @@ export default function ProjetoDetailPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
+  const [members, setMembers] = useState<MemberItem[]>([]);
   const [activeTab, setActiveTab] = useState<"tarefas" | "milestones" | "stack" | "foco">("tarefas");
 
   // New task modal
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState("");
 
   const loadData = () => {
     const p = RAGStore.getProjectById(projectId);
@@ -47,6 +49,7 @@ export default function ProjetoDetailPage() {
     setTasks(allTasks);
     const sessions = RAGStore.getFocusSessions().filter((f) => f.projectId === projectId);
     setFocusSessions(sessions);
+    setMembers(RAGStore.getMembers());
   };
 
   useEffect(() => {
@@ -86,9 +89,11 @@ export default function ProjetoDetailPage() {
       priority: "NORMAL",
       dueDate: getLocalDateStr(),
       estimatedMin: 30,
+      assigneeId: newTaskAssigneeId || undefined,
     });
 
     setNewTaskTitle("");
+    setNewTaskAssigneeId("");
     setIsNewTaskOpen(false);
     triggerTaskCelebration();
   };
@@ -507,6 +512,24 @@ export default function ProjetoDetailPage() {
               autoFocus
             />
           </div>
+
+          {members.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1">Responsável (Opcional)</label>
+              <select
+                value={newTaskAssigneeId}
+                onChange={(e) => setNewTaskAssigneeId(e.target.value)}
+                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+              >
+                <option value="">Sem responsável (livre)</option>
+                {members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    @{m.name} ({m.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button

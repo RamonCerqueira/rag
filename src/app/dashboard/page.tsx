@@ -41,6 +41,7 @@ export default function DashboardPage() {
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
   const [radarItems, setRadarItems] = useState<RadarItem[]>([]);
   const [syncStatus, setSyncStatus] = useState(RAGStore.getSyncState().status);
+  const [scope, setScope] = useState<"mine" | "team">("mine");
   const [currentTime, setCurrentTime] = useState("");
 
   const loadData = () => {
@@ -86,15 +87,26 @@ export default function DashboardPage() {
   const days = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
   const missionDate = `${d.getDate().toString().padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()} · ${days[d.getDay()]}`;
 
+  const currentUser = RAGStore.getUser();
+  const firstName = (currentUser.name || "DEV").split(" ")[0].toUpperCase();
+  const scopedTasks =
+    scope === "team"
+      ? tasks
+      : tasks.filter((t) => !t.assigneeId || t.assigneeId === currentUser.id);
+  const scopedFocus =
+    scope === "team"
+      ? focusSessions
+      : focusSessions.filter((f) => !f.userId || f.userId === currentUser.id);
+
   // Métricas
-  const todayTasks = tasks.filter((t) => t.dueDate === todayStr);
+  const todayTasks = scopedTasks.filter((t) => t.dueDate === todayStr);
   const completedTodayTasks = todayTasks.filter((t) => t.status === "CONCLUIDO");
-  const delayedTasks = tasks.filter((t) => {
+  const delayedTasks = scopedTasks.filter((t) => {
     if (!t.dueDate || t.status === "CONCLUIDO" || t.status === "ARQUIVADO") return false;
     return t.dueDate < todayStr;
   });
 
-  const todayFocusMinutes = focusSessions
+  const todayFocusMinutes = scopedFocus
     .filter((f) => f.startedAt.startsWith(todayStr))
     .reduce((acc, f) => acc + f.durationMin, 0);
 
@@ -103,7 +115,7 @@ export default function DashboardPage() {
   // Cálculo de ritmo (momentum)
   const momentum = todayTasks.length > 0
     ? Math.round((completedTodayTasks.length / todayTasks.length) * 100)
-    : tasks.length > 0 ? 0 : 100;
+    : scopedTasks.length > 0 ? 0 : 100;
 
   // Medidor em blocos: ████████████░░
   const totalBlocks = 16;
@@ -112,8 +124,8 @@ export default function DashboardPage() {
 
   // Tarefa atual em andamento
   const currentTask =
-    tasks.find((t) => t.status === "EM_ANDAMENTO") ||
-    tasks.find((t) => t.status === "A_FAZER" && t.dueDate === todayStr);
+    scopedTasks.find((t) => t.status === "EM_ANDAMENTO") ||
+    scopedTasks.find((t) => t.status === "A_FAZER" && t.dueDate === todayStr);
 
   const currentTaskProject = currentTask?.projectId
     ? projects.find((p) => p.id === currentTask.projectId)
@@ -151,7 +163,7 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#1C1C1C]">
         <div>
           <h1 className="font-mono font-bold text-xl sm:text-2xl text-[#F5F5F5] tracking-wide uppercase">
-            {greeting}, RAMON
+            {greeting}, {firstName}
           </h1>
           <div className="flex items-center gap-3 font-mono text-xs text-[#8A8A8A] mt-1">
             <span className="text-[#F5F5F5] font-semibold">{missionDate}</span>
@@ -165,8 +177,28 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Status Pills */}
+        {/* Status Pills + Alternância Minha Visão / Equipe */}
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+          <div className="inline-flex rounded-lg bg-[#0A0A0A] border border-[#1C1C1C] p-0.5">
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={`px-2.5 py-1 rounded-md font-bold transition-colors ${
+                scope === "mine" ? "bg-[#7C3AED] text-white" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              MINHA VISÃO
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("team")}
+              className={`px-2.5 py-1 rounded-md font-bold transition-colors ${
+                scope === "team" ? "bg-[#7C3AED] text-white" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              EQUIPE
+            </button>
+          </div>
           <span
             className={`px-2.5 py-1 rounded bg-[#0A0A0A] border border-[#1C1C1C] font-semibold ${
               syncStatus === "online"

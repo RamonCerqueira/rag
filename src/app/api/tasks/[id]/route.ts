@@ -132,6 +132,25 @@ export async function PUT(
       });
     });
 
+    if (
+      resolvedAssigneeId &&
+      resolvedAssigneeId !== existing.assigneeId &&
+      resolvedAssigneeId !== auth.ctx.user.id
+    ) {
+      await prisma.notification
+        .create({
+          data: {
+            title: "Task atribuída a você",
+            message: `${auth.ctx.user.name} definiu você como responsável por "${updated.title}".`,
+            type: updated.priority === "URGENTE" ? "ATENCAO" : "PENDENCIA",
+            link: "/tarefas",
+            organizationId: orgId,
+            userId: resolvedAssigneeId,
+          },
+        })
+        .catch(() => {});
+    }
+
     if (validated.status === "CONCLUIDO" && existing.status !== "CONCLUIDO") {
       void notifySquadDiscord(
         orgId,

@@ -572,35 +572,52 @@ export default function EquipePage() {
           </div>
 
           <div className="space-y-2.5">
-            {members.map((m) => (
-              <div
-                key={m.id}
-                className="p-3 rounded-xl bg-[#050505] border border-[#1C1C1C] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white truncate">{m.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#111111] text-indigo-300 border border-[#1C1C1C]">
-                      {ROLE_LABELS[m.role]}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-zinc-500 font-mono truncate">{m.email}</p>
-                </div>
+            {members.map((m) => {
+              const allTasks = RAGStore.getTasks();
+              const mTasks = allTasks.filter((t) => t.assigneeId === m.userId);
+              const mOpen = mTasks.filter((t) => t.status !== "CONCLUIDO" && t.status !== "ARQUIVADO").length;
+              const mDone = mTasks.filter((t) => t.status === "CONCLUIDO").length;
+              const mFocusMin = RAGStore.getFocusSessions()
+                .filter((f) => f.userId === m.userId)
+                .reduce((acc, f) => acc + f.durationMin, 0);
 
-                {canManage && m.role !== "OWNER" && (
-                  <select
-                    value={m.role}
-                    onChange={(e) => void handleUpdateMemberRole(m.id, e.target.value as OrgRole)}
-                    className="bg-[#0A0A0A] border border-[#1C1C1C] rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200"
-                  >
-                    <option value="ADMIN">Admin</option>
-                    <option value="TECH_LEAD">Tech Lead</option>
-                    <option value="DEV">Dev / Freela</option>
-                    <option value="CLIENT">Cliente (Grátis)</option>
-                  </select>
-                )}
-              </div>
-            ))}
+              return (
+                <div
+                  key={m.id}
+                  className="p-3 rounded-xl bg-[#050505] border border-[#1C1C1C] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white truncate">{m.name}</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#111111] text-indigo-300 border border-[#1C1C1C]">
+                        {ROLE_LABELS[m.role]}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-500 font-mono truncate">{m.email}</p>
+                    <div className="flex items-center gap-3 mt-1.5 text-[10px] font-mono">
+                      <span className="text-cyan-300">{mOpen} ativas</span>
+                      <span className="text-emerald-400">{mDone} concluídas</span>
+                      <span className="text-zinc-500">
+                        {Math.round((mFocusMin / 60) * 10) / 10}h foco
+                      </span>
+                    </div>
+                  </div>
+
+                  {canManage && m.role !== "OWNER" && (
+                    <select
+                      value={m.role}
+                      onChange={(e) => void handleUpdateMemberRole(m.id, e.target.value as OrgRole)}
+                      className="bg-[#0A0A0A] border border-[#1C1C1C] rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200"
+                    >
+                      <option value="ADMIN">Admin</option>
+                      <option value="TECH_LEAD">Tech Lead</option>
+                      <option value="DEV">Dev / Freela</option>
+                      <option value="CLIENT">Cliente (Grátis)</option>
+                    </select>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 

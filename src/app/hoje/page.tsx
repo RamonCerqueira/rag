@@ -49,6 +49,7 @@ export default function HojePage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [scope, setScope] = useState<"mine" | "team">("mine");
 
   const loadData = () => {
     setTasks(RAGStore.getTasks());
@@ -68,9 +69,14 @@ export default function HojePage() {
   const timelineItems: TimelineEntry[] = useMemo(() => {
     const items: TimelineEntry[] = [];
 
+    const myId = RAGStore.getUser().id;
     // Today tasks with dueTime or default time
     tasks
-      .filter((t) => t.dueDate === todayStr)
+      .filter((t) => {
+        if (t.dueDate !== todayStr) return false;
+        if (scope === "mine" && t.assigneeId && t.assigneeId !== myId) return false;
+        return true;
+      })
       .forEach((t) => {
         const time = t.dueTime || "12:00";
         const proj = projects.find((p) => p.id === t.projectId);
@@ -107,7 +113,7 @@ export default function HojePage() {
 
     // Sort by time ascending
     return items.sort((a, b) => a.time.localeCompare(b.time));
-  }, [tasks, events, projects, todayStr]);
+  }, [tasks, events, projects, todayStr, scope]);
 
   // Determine current active item
   const currentTimeStr = `${new Date().getHours().toString().padStart(2, "0")}:${new Date().getMinutes().toString().padStart(2, "0")}`;
@@ -312,7 +318,29 @@ export default function HojePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center p-1 rounded-xl bg-white/[0.03] border border-white/10">
+            <button
+              onClick={() => setScope("mine")}
+              className={`px-3 py-1 rounded-lg font-mono text-[10px] font-bold uppercase tracking-wider transition-all ${
+                scope === "mine"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Minha Visão
+            </button>
+            <button
+              onClick={() => setScope("team")}
+              className={`px-3 py-1 rounded-lg font-mono text-[10px] font-bold uppercase tracking-wider transition-all ${
+                scope === "team"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Equipe
+            </button>
+          </div>
           <button
             onClick={() => router.push("/agenda")}
             className="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-medium border border-white/10 transition-colors"

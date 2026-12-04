@@ -272,6 +272,8 @@ export interface ParsedCommand {
   time?: string;
   projectId?: string;
   projectName?: string;
+  assigneeId?: string;
+  assigneeName?: string;
   priority?: Priority;
   description?: string;
   confidence: number;
