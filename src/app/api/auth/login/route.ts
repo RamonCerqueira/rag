@@ -93,8 +93,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           success: false,
-          error:
-            "Banco PostgreSQL offline. Use o acesso inicial ramon@rag.os / rag123456 enquanto o banco não estiver conectado.",
+          error: "E-mail ou senha incorretos.",
         },
         { status: 401 }
       );

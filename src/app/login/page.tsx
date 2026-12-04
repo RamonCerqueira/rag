@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, Mail, ArrowRight, Sparkles } from "lucide-react";
+import { Lock, Mail, ArrowRight } from "lucide-react";
 import { TechCircuitCanvas } from "@/components/ui/TechCircuitCanvas";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
@@ -44,12 +44,6 @@ function LoginForm() {
     }
   };
 
-  const fillDefaultAccess = () => {
-    setEmail("ramon@rag.os");
-    setPassword("rag123456");
-    setError(null);
-  };
-
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#04080f] text-zinc-100 flex items-center justify-center p-4">
       {/* Núcleo HUD 360° perfeitamente alinhado ao redor do card circular */}
@@ -86,7 +80,7 @@ function LoginForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ramon@rag.os"
+              placeholder="seu@email.com"
               className="w-full bg-[#030811]/85 border border-cyan-400/20 focus:border-cyan-400 rounded-full pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none transition-colors"
             />
           </div>
@@ -113,21 +107,6 @@ function LoginForm() {
             <span>{loading ? "CONECTANDO..." : "ENTRAR NO WORKSPACE"}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
-
-          {/* Acesso inicial rápido */}
-          <div className="px-3.5 py-2 rounded-full bg-cyan-950/35 border border-cyan-400/20 flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono text-zinc-300 truncate">
-              ramon@rag.os · rag123456
-            </span>
-            <button
-              type="button"
-              onClick={fillDefaultAccess}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-mono text-[9px] font-bold shrink-0"
-            >
-              <Sparkles className="w-2.5 h-2.5" />
-              <span>PREENCHER</span>
-            </button>
-          </div>
 
           {/* Link Cadastro */}
           <div className="text-center text-[11px] text-zinc-400 pt-0.5">
