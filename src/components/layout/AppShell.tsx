@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { CommandCenterModal } from "@/components/command/CommandCenterModal";
 import { GlobalSearchModal } from "@/components/command/GlobalSearchModal";
+import { AiCopilotModal } from "@/components/command/AiCopilotModal";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { useGlobalShortcuts } from "@/lib/shortcuts";
 import { RAGStore } from "@/lib/storage";
@@ -25,6 +26,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
 
   useEffect(() => {
     if (!isStandalone) {
@@ -66,6 +68,7 @@ export function AppShell({ children }: AppShellProps) {
         <Header
           onOpenCapture={() => setIsCaptureOpen(true)}
           onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenAI={() => setIsAiOpen(true)}
         />
 
         {/* Page Content Viewport com transição suave em todas as rotas */}
@@ -88,6 +91,11 @@ export function AppShell({ children }: AppShellProps) {
       <GlobalSearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+      />
+
+      <AiCopilotModal
+        isOpen={isAiOpen}
+        onClose={() => setIsAiOpen(false)}
       />
 
       {/* Micro-toasts globais */}

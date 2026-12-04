@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Bell, Plus } from "lucide-react";
+import { Search, Bell, Plus, Sparkles } from "lucide-react";
 import { RAGStore, subscribeToStore } from "@/lib/storage";
 import { NotificationItem } from "@/types/rag.types";
 import { Modal } from "@/components/ui/Modal";
@@ -9,9 +9,10 @@ import { Modal } from "@/components/ui/Modal";
 interface HeaderProps {
   onOpenCapture: () => void;
   onOpenSearch: () => void;
+  onOpenAI?: () => void;
 }
 
-export function Header({ onOpenCapture, onOpenSearch }: HeaderProps) {
+export function Header({ onOpenCapture, onOpenSearch, onOpenAI }: HeaderProps) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [syncStatus, setSyncStatus] = useState(RAGStore.getSyncState().status);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -64,6 +65,18 @@ export function Header({ onOpenCapture, onOpenSearch }: HeaderProps) {
             <span className="hidden sm:inline-block text-xs font-mono text-[#8A8A8A] tracking-wider">
               {timeStr}
             </span>
+          )}
+
+          {/* Botão Copiloto IA Global */}
+          {onOpenAI && (
+            <button
+              onClick={onOpenAI}
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-1 text-xs font-semibold text-cyan-200 transition-all"
+              title="Abrir Copiloto IA do Workspace"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[11px]">IA</span>
+            </button>
           )}
 
           {/* Quick Capture Button */}

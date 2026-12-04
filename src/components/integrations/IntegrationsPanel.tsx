@@ -26,7 +26,7 @@ interface IntegrationConfig {
   calendarEnabled: boolean;
   calendarFeedToken: string;
   aiEnabled: boolean;
-  aiProvider: "local" | "openai" | "gemini";
+  aiProvider: "local" | "openai" | "gemini" | "anthropic" | "groq" | "deepseek" | "openrouter";
   aiModel: string;
   hasAiApiKey: boolean;
   pushEnabled: boolean;
@@ -43,9 +43,12 @@ export function IntegrationsPanel() {
 
   // Form drafts
   const [githubRepo, setGithubRepo] = useState("");
-  const [aiProvider, setAiProvider] = useState<"local" | "openai" | "gemini">("local");
+  const [aiProvider, setAiProvider] = useState<IntegrationConfig["aiProvider"]>("local");
   const [aiModel, setAiModel] = useState("gpt-4o-mini");
   const [aiApiKey, setAiApiKey] = useState("");
+  const [aiModelsList, setAiModelsList] = useState<string[]>([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelsSource, setModelsSource] = useState<string | null>(null);
   const [discordUrl, setDiscordUrl] = useState("");
 
   // Live test states
@@ -149,6 +152,39 @@ export function IntegrationsPanel() {
     }
   };
 
+  const fetchModelsForProvider = useCallback(
+    async (provider: IntegrationConfig["aiProvider"], keyOverride?: string) => {
+      if (provider === "local") {
+        setAiModelsList(["rag-smart-v1"]);
+        setAiModel("rag-smart-v1");
+        setModelsSource("local");
+        return;
+      }
+      setLoadingModels(true);
+      try {
+        const res = await fetch("/api/integrations/ai/models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider, apiKey: keyOverride ?? aiApiKey }),
+        });
+        const json = await res.json();
+        if (res.ok && json.success && Array.isArray(json.models)) {
+          setAiModelsList(json.models);
+          setModelsSource(json.source);
+          if (json.models.length > 0 && !json.models.includes(aiModel)) {
+            setAiModel(json.models[0]);
+          }
+          if (json.source === "live") {
+            emitToast(`${json.models.length} modelos carregados ao vivo!`, "info");
+          }
+        }
+      } finally {
+        setLoadingModels(false);
+      }
+    },
+    [aiApiKey, aiModel]
+  );
+
   const handleRunAI = async () => {
     setAiLoading(true);
     setAiResult(null);
@@ -219,10 +255,13 @@ export function IntegrationsPanel() {
     {
       id: "ai" as const,
       name: "Assistente IA",
-      desc: "Priorização inteligente de backlog e resumo da sprint (Local, OpenAI ou Gemini).",
+      desc: "Copiloto de sprint, checklist automático e chat (OpenAI, Gemini, Claude, Groq, DeepSeek, OpenRouter).",
       icon: Bot,
       active: Boolean(cfg?.aiEnabled),
-      badge: cfg?.aiProvider === "openai" ? "OpenAI" : cfg?.aiProvider === "gemini" ? "Gemini" : "Ativo (Local)",
+      badge:
+        cfg?.aiProvider && cfg.aiProvider !== "local"
+          ? cfg.aiProvider.toUpperCase()
+          : "Ativo (Local)",
     },
     {
       id: "push" as const,
@@ -473,8 +512,8 @@ export function IntegrationsPanel() {
       <Modal
         isOpen={activeModal === "ai"}
         onClose={() => setActiveModal(null)}
-        title="ASSISTENTE IA // PRIORIZAÇÃO & RESUMO DA SPRINT"
-        description="Use o motor inteligente nativo grátis ou plugue sua chave OpenAI / Google Gemini."
+        title="ASSISTENTE IA // PROVEDORES & MODELOS"
+        description="Use o motor local grátis ou conecte OpenAI, Gemini, Claude, Groq, DeepSeek ou OpenRouter com busca automática de modelos."
         maxWidth="lg"
       >
         <div className="space-y-4 text-xs">
@@ -484,42 +523,96 @@ export function IntegrationsPanel() {
               <select
                 value={aiProvider}
                 onChange={(e) => {
-                  const p = e.target.value as "local" | "openai" | "gemini";
+                  const p = e.target.value as IntegrationConfig["aiProvider"];
                   setAiProvider(p);
-                  if (p === "openai") setAiModel("gpt-4o-mini");
-                  if (p === "gemini") setAiModel("gemini-2.0-flash");
+                  void fetchModelsForProvider(p, "");
                 }}
                 className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
               >
                 <option value="local">Motor Inteligente R.A.G. (Grátis / Local)</option>
-                <option value="openai">OpenAI (GPT-4o-mini / GPT-4o)</option>
-                <option value="gemini">Google Gemini (Gemini 2.0 Flash)</option>
+                <option value="openai">OpenAI (GPT-4o / o4-mini)</option>
+                <option value="gemini">Google Gemini (2.5 / 2.0 Flash)</option>
+                <option value="anthropic">Anthropic Claude (Sonnet / Haiku)</option>
+                <option value="groq">Groq (Llama 3.3 / Mixtral)</option>
+                <option value="deepseek">DeepSeek (Chat / Reasoner)</option>
+                <option value="openrouter">OpenRouter (100+ modelos)</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-mono text-[11px] text-zinc-400">MODELO</label>
-              <input
-                value={aiModel}
-                onChange={(e) => setAiModel(e.target.value)}
-                disabled={aiProvider === "local"}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white disabled:opacity-40"
-              />
+              <div className="flex items-center justify-between">
+                <label className="font-mono text-[11px] text-zinc-400">
+                  MODELO {modelsSource === "live" ? "(AO VIVO)" : ""}
+                </label>
+                {aiProvider !== "local" && (
+                  <button
+                    type="button"
+                    disabled={loadingModels}
+                    onClick={() => void fetchModelsForProvider(aiProvider)}
+                    className="text-[10px] font-mono text-cyan-400 hover:underline"
+                  >
+                    {loadingModels ? "Buscando..." : "↻ Buscar modelos"}
+                  </button>
+                )}
+              </div>
+              {aiModelsList.length > 0 && aiProvider !== "local" ? (
+                <select
+                  value={aiModel}
+                  onChange={(e) => setAiModel(e.target.value)}
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
+                >
+                  {aiModelsList.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={aiModel}
+                  onChange={(e) => setAiModel(e.target.value)}
+                  disabled={aiProvider === "local"}
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white disabled:opacity-40"
+                />
+              )}
             </div>
           </div>
 
           {aiProvider !== "local" && (
             <div className="space-y-1.5">
               <label className="font-mono text-[11px] text-zinc-400">
-                API KEY {cfg?.hasAiApiKey ? "(JÁ CONFIGURADA — digite para substituir)" : ""}
+                API KEY {cfg?.hasAiApiKey ? "(JÁ CONFIGURADA — digite para trocar)" : ""}
               </label>
-              <input
-                type="password"
-                value={aiApiKey}
-                onChange={(e) => setAiApiKey(e.target.value)}
-                placeholder={aiProvider === "openai" ? "sk-..." : "AIza..."}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  value={aiApiKey}
+                  onChange={(e) => setAiApiKey(e.target.value)}
+                  onBlur={() => {
+                    if (aiApiKey.trim().length > 10) {
+                      void fetchModelsForProvider(aiProvider, aiApiKey.trim());
+                    }
+                  }}
+                  placeholder={
+                    aiProvider === "gemini"
+                      ? "AIza..."
+                      : aiProvider === "anthropic"
+                      ? "sk-ant-..."
+                      : aiProvider === "groq"
+                      ? "gsk_..."
+                      : "sk-..."
+                  }
+                  className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
+                />
+                <button
+                  type="button"
+                  disabled={loadingModels}
+                  onClick={() => void fetchModelsForProvider(aiProvider, aiApiKey.trim())}
+                  className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-mono text-[11px] text-cyan-300 shrink-0"
+                >
+                  {loadingModels ? "..." : "CARREGAR"}
+                </button>
+              </div>
             </div>
           )}
 

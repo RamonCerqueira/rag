@@ -102,7 +102,9 @@ export async function PUT(req: Request) {
         aiEnabled: typeof body.aiEnabled === "boolean" ? body.aiEnabled : cfg.aiEnabled,
         aiProvider:
           typeof body.aiProvider === "string" &&
-          ["local", "openai", "gemini"].includes(body.aiProvider)
+          ["local", "openai", "gemini", "anthropic", "groq", "deepseek", "openrouter"].includes(
+            body.aiProvider
+          )
             ? body.aiProvider
             : cfg.aiProvider,
         aiModel:

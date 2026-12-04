@@ -666,9 +666,47 @@ export default function TarefasPage() {
             </div>
           </div>
 
-          {/* Checklist Subtasks */}
+          {/* Checklist Subtasks + Gerador IA */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Checklist de Subtarefas</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-300">Checklist de Subtarefas</label>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!editingTask?.title?.trim()) {
+                    alert("Digite primeiro o título da tarefa para a IA gerar as subtarefas.");
+                    return;
+                  }
+                  const res = await fetch("/api/integrations/ai/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      mode: "decompose_task",
+                      taskTitle: editingTask.title,
+                      taskDescription: editingTask.description || "",
+                    }),
+                  });
+                  const json = await res.json();
+                  if (json.success && Array.isArray(json.checklist)) {
+                    const startOrder = editingTask.checklist?.length || 0;
+                    const generated = json.checklist.map((title: string, i: number) => ({
+                      id: `ai-${Date.now()}-${i}`,
+                      title,
+                      isCompleted: false,
+                      order: startOrder + i,
+                    }));
+                    setEditingTask({
+                      ...editingTask,
+                      estimatedMin: json.estimatedMin || editingTask.estimatedMin,
+                      checklist: [...(editingTask.checklist || []), ...generated],
+                    });
+                  }
+                }}
+                className="text-[11px] font-mono px-2.5 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 font-bold"
+              >
+                ✨ Gerar com IA
+              </button>
+            </div>
             <div className="space-y-1.5 mb-2">
               {editingTask?.checklist?.map((c) => (
                 <div
