@@ -57,6 +57,8 @@ export async function GET() {
         githubWebhookToken: cfg.githubWebhookToken,
         githubWebhookSecret: cfg.githubWebhookSecret,
         githubRepo: cfg.githubRepo ?? "",
+        githubUsername: cfg.githubUsername ?? "",
+        hasGithubToken: Boolean(cfg.githubAccessToken && cfg.githubAccessToken.trim()),
         lastGithubEventAt: cfg.lastGithubEventAt?.toISOString() ?? null,
         lastGithubEventSummary: cfg.lastGithubEventSummary ?? null,
         calendarEnabled: cfg.calendarEnabled,
@@ -97,6 +99,16 @@ export async function PUT(req: Request) {
           typeof body.githubEnabled === "boolean" ? body.githubEnabled : cfg.githubEnabled,
         githubRepo:
           typeof body.githubRepo === "string" ? body.githubRepo.trim() || null : cfg.githubRepo,
+        githubUsername:
+          typeof body.githubUsername === "string"
+            ? body.githubUsername.trim() || null
+            : cfg.githubUsername,
+        githubAccessToken:
+          typeof body.githubAccessToken === "string" && body.githubAccessToken.trim() !== ""
+            ? body.githubAccessToken.trim()
+            : body.clearGithubToken
+            ? null
+            : cfg.githubAccessToken,
         calendarEnabled:
           typeof body.calendarEnabled === "boolean" ? body.calendarEnabled : cfg.calendarEnabled,
         aiEnabled: typeof body.aiEnabled === "boolean" ? body.aiEnabled : cfg.aiEnabled,
@@ -133,6 +145,8 @@ export async function PUT(req: Request) {
         githubWebhookToken: updated.githubWebhookToken,
         githubWebhookSecret: updated.githubWebhookSecret,
         githubRepo: updated.githubRepo ?? "",
+        githubUsername: updated.githubUsername ?? "",
+        hasGithubToken: Boolean(updated.githubAccessToken && updated.githubAccessToken.trim()),
         lastGithubEventAt: updated.lastGithubEventAt?.toISOString() ?? null,
         lastGithubEventSummary: updated.lastGithubEventSummary ?? null,
         calendarEnabled: updated.calendarEnabled,

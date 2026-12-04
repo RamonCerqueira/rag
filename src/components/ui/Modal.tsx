@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, ReactNode } from "react";
+import { useEffect, useState, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -21,6 +22,12 @@ export function Modal({
   children,
   maxWidth = "lg",
 }: ModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     function handleEscape(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -30,7 +37,7 @@ export function Modal({
       window.addEventListener("keydown", handleEscape);
     }
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = "";
       window.removeEventListener("keydown", handleEscape);
     };
   }, [isOpen, onClose]);
@@ -43,10 +50,12 @@ export function Modal({
     "2xl": "max-w-2xl",
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -56,34 +65,38 @@ export function Modal({
             className="fixed inset-0 bg-black/75 backdrop-blur-md"
           />
 
-          {/* Dialog Container */}
+          {/* Dialog Container com limite de altura e scroll interno */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className={`relative w-full ${maxWMap[maxWidth]} z-10 rounded-2xl bg-[#11131b] border border-white/10 p-6 shadow-2xl shadow-black/80 my-8`}
+            className={`relative w-full ${maxWMap[maxWidth]} max-h-[90vh] flex flex-col z-10 rounded-2xl bg-[#11131b] border border-white/10 shadow-2xl shadow-black/80 overflow-hidden`}
           >
-            {/* Header */}
-            <div className="flex items-start justify-between pb-4">
-              <div>
-                {title && <h2 className="text-xl font-semibold tracking-tight text-white">{title}</h2>}
-                {description && <p className="text-sm text-zinc-400 mt-1">{description}</p>}
+            {/* Header fixo */}
+            <div className="flex items-start justify-between px-6 pt-5 pb-3 border-b border-white/5 shrink-0">
+              <div className="pr-4">
+                {title && (
+                  <h2 className="text-lg font-semibold tracking-tight text-white">{title}</h2>
+                )}
+                {description && <p className="text-xs text-zinc-400 mt-0.5">{description}</p>}
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/5 hover:text-white transition-colors"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/5 hover:text-white transition-colors shrink-0"
                 aria-label="Fechar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Content */}
-            <div className="mt-2">{children}</div>
+            {/* Conteúdo com scroll suave */}
+            <div className="px-6 py-4 overflow-y-auto flex-1">{children}</div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

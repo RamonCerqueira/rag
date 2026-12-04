@@ -157,11 +157,13 @@ model OrganizationIntegration {
   organizationId         String       @unique
   organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  // 1. GitHub Webhooks
+  // 1. GitHub Webhooks & Repos
   githubEnabled          Boolean      @default(false)
   githubWebhookToken     String       @unique
   githubWebhookSecret    String
   githubRepo             String?
+  githubUsername         String?
+  githubAccessToken      String?
   lastGithubEventAt      DateTime?
   lastGithubEventSummary String?
 

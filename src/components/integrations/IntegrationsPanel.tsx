@@ -21,6 +21,8 @@ interface IntegrationConfig {
   githubWebhookToken: string;
   githubWebhookSecret: string;
   githubRepo: string;
+  githubUsername?: string;
+  hasGithubToken?: boolean;
   lastGithubEventAt?: string | null;
   lastGithubEventSummary?: string | null;
   calendarEnabled: boolean;
@@ -43,6 +45,8 @@ export function IntegrationsPanel() {
 
   // Form drafts
   const [githubRepo, setGithubRepo] = useState("");
+  const [githubUsername, setGithubUsername] = useState("");
+  const [githubToken, setGithubToken] = useState("");
   const [aiProvider, setAiProvider] = useState<IntegrationConfig["aiProvider"]>("local");
   const [aiModel, setAiModel] = useState("gpt-4o-mini");
   const [aiApiKey, setAiApiKey] = useState("");
@@ -64,6 +68,7 @@ export function IntegrationsPanel() {
       if (json.success && json.data) {
         setCfg(json.data);
         setGithubRepo(json.data.githubRepo || "");
+        setGithubUsername(json.data.githubUsername || "");
         setAiProvider(json.data.aiProvider || "local");
         setAiModel(json.data.aiModel || "gpt-4o-mini");
         setDiscordUrl(json.data.discordWebhookUrl || "");
@@ -107,6 +112,7 @@ export function IntegrationsPanel() {
       if (res.ok && json.success) {
         setCfg(json.data);
         setAiApiKey("");
+        setGithubToken("");
         emitToast(successMsg);
       } else {
         emitToast(json.error || "Erro ao salvar integração", "error");
@@ -389,20 +395,53 @@ export function IntegrationsPanel() {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="font-mono text-[11px] text-zinc-400">REPOSITÓRIO PRINCIPAL (OPCIONAL)</label>
-            <div className="flex items-center gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="font-mono text-[11px] text-zinc-400">USUÁRIO / ORG GITHUB</label>
+              <input
+                value={githubUsername}
+                onChange={(e) => setGithubUsername(e.target.value)}
+                placeholder="Ex: RamonCerqueira"
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-mono text-[11px] text-zinc-400">REPOSITÓRIO PRINCIPAL</label>
               <input
                 value={githubRepo}
                 onChange={(e) => setGithubRepo(e.target.value)}
                 placeholder="Ex: RamonCerqueira/rag"
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="font-mono text-[11px] text-zinc-400">
+              TOKEN GITHUB (PAT — OPCIONAL PARA IMPORTAR REPOS PRIVADOS){" "}
+              {cfg?.hasGithubToken ? "· CONFIGURADO" : ""}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="password"
+                value={githubToken}
+                onChange={(e) => setGithubToken(e.target.value)}
+                placeholder={cfg?.hasGithubToken ? "•••••••••••• (já salvo)" : "ghp_... ou github_pat_..."}
                 className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
               />
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => void savePartial({ githubEnabled: true, githubRepo })}
-                className="px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-mono font-bold"
+                onClick={() =>
+                  void savePartial({
+                    githubEnabled: true,
+                    githubRepo,
+                    githubUsername,
+                    githubAccessToken: githubToken || undefined,
+                  })
+                }
+                className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-mono font-bold"
               >
                 SALVAR
               </button>
