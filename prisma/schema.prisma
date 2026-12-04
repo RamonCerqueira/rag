@@ -149,6 +149,38 @@ model Organization {
   journal           JournalEntry[]
   notifications     Notification[]
   notes             Note[]
+  integration       OrganizationIntegration?
+}
+
+model OrganizationIntegration {
+  id                     String       @id @default(uuid())
+  organizationId         String       @unique
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // 1. GitHub Webhooks
+  githubEnabled          Boolean      @default(false)
+  githubWebhookToken     String       @unique
+  githubWebhookSecret    String
+  githubRepo             String?
+  lastGithubEventAt      DateTime?
+  lastGithubEventSummary String?
+
+  // 2. Google Calendar (Feed ICS + Sync)
+  calendarEnabled        Boolean      @default(false)
+  calendarFeedToken      String       @unique
+
+  // 3. Assistente IA (OpenAI / Gemini / Local)
+  aiEnabled              Boolean      @default(true)
+  aiProvider             String       @default("local")
+  aiApiKey               String?
+  aiModel                String       @default("gpt-4o-mini")
+
+  // 4. Notificações Push (PWA) & Discord
+  pushEnabled            Boolean      @default(false)
+  discordWebhookUrl      String?
+
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
 }
 
 model OrganizationMember {

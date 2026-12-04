@@ -13,6 +13,7 @@ export function middleware(req: NextRequest) {
     pathname.startsWith("/favicon") ||
     pathname.startsWith("/icon-") ||
     pathname === "/manifest.json" ||
+    pathname === "/sw.js" ||
     PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   ) {
     return NextResponse.next();

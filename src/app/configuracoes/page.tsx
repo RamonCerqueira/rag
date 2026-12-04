@@ -7,11 +7,6 @@ import { RAGStore, subscribeToStore } from "@/lib/storage";
 import {
   Settings,
   Keyboard,
-  Sparkles,
-  Bot,
-  Calendar,
-  Github,
-  Bell,
   ShieldCheck,
   Building2,
   Crown,
@@ -21,6 +16,7 @@ import {
 } from "lucide-react";
 import { getPlanConfig } from "@/lib/plans";
 import { emitToast } from "@/components/ui/ToastContainer";
+import { IntegrationsPanel } from "@/components/integrations/IntegrationsPanel";
 
 const PREFS_KEY = "rag_user_prefs_v1";
 
@@ -84,33 +80,6 @@ export default function ConfiguracoesPage() {
     { key: "P", desc: "Ir para Projetos" },
     { key: "A", desc: "Ir para Agenda" },
     { key: "CTRL + K", desc: "Busca global e Central de Comandos" },
-  ];
-
-  const integrations = [
-    {
-      name: "GitHub Webhooks",
-      desc: "Atualize status de tasks automaticamente a partir de PRs e merges.",
-      icon: Github,
-      status: planCfg.features.webhooks ? "Disponível" : "Plano Studio",
-    },
-    {
-      name: "Google Calendar",
-      desc: "Sincronização bidirecional de reuniões, dailies e entregas.",
-      icon: Calendar,
-      status: "Em breve",
-    },
-    {
-      name: "Assistente IA",
-      desc: "Priorização inteligente de backlog e resumo semanal da sprint.",
-      icon: Bot,
-      status: "Em breve",
-    },
-    {
-      name: "Notificações Push (PWA)",
-      desc: "Alertas no celular para prazos e compromissos do dia.",
-      icon: Bell,
-      status: "PWA Ativo",
-    },
   ];
 
   return (
@@ -266,40 +235,8 @@ export default function ConfiguracoesPage() {
         </div>
       </div>
 
-      {/* Integrações */}
-      <div className="glass-card rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-cyan-400" />
-          <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-            Integrações & Recursos
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {integrations.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.name}
-                className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex items-start gap-3.5"
-              >
-                <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center shrink-0 mt-0.5">
-                  <Icon className="w-4 h-4 text-indigo-400" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-white truncate">{item.name}</h4>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 whitespace-nowrap">
-                      {item.status}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-zinc-400 mt-1 leading-snug">{item.desc}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* Integrações & Recursos (fluxo completo interativo) */}
+      <IntegrationsPanel />
 
       {/* Zona de Perigo (apenas Owner / Admin) */}
       {canManage && (
