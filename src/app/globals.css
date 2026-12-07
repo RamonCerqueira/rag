@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    color-scheme: dark;
     --bg-main: #050505;
     --surface: #0A0A0A;
     --surface-elevated: #111111;
@@ -18,6 +19,19 @@
 
   * {
     border-color: #1C1C1C;
+  }
+
+  select,
+  option,
+  optgroup {
+    background-color: #0d0e15;
+    color: #f4f4f5;
+  }
+
+  option:checked,
+  option:hover {
+    background-color: #1e1b4b;
+    color: #ffffff;
   }
 
   body {

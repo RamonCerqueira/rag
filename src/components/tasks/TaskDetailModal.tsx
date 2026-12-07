@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Task, Project, TaskStatus } from "@/types/rag.types";
 import { RAGStore } from "@/lib/storage";
@@ -21,6 +21,7 @@ import {
   ListChecks,
   CheckCircle2,
   Sparkles,
+  ChevronDown,
 } from "lucide-react";
 
 interface TaskDetailModalProps {
@@ -30,14 +31,13 @@ interface TaskDetailModalProps {
   onEdit?: (task: Task) => void;
 }
 
-const STATUS_LABELS: Record<TaskStatus, { label: string; cls: string }> = {
-  BACKLOG: { label: "Backlog", cls: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30" },
-  A_FAZER: { label: "A Fazer", cls: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30" },
-  EM_ANDAMENTO: { label: "Em Andamento", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
-  EM_REVISAO: { label: "Em Revisão", cls: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30" },
-  CONCLUIDO: { label: "Concluído", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-  ARQUIVADO: { label: "Arquivado", cls: "bg-zinc-700/20 text-zinc-400 border-zinc-600/30" },
-};
+const STATUS_OPTIONS: { id: TaskStatus; label: string; dot: string; cls: string }[] = [
+  { id: "BACKLOG", label: "Backlog", dot: "bg-zinc-400", cls: "bg-zinc-500/15 text-zinc-200 border-zinc-500/30" },
+  { id: "A_FAZER", label: "A Fazer", dot: "bg-indigo-400", cls: "bg-indigo-500/15 text-indigo-200 border-indigo-500/35" },
+  { id: "EM_ANDAMENTO", label: "Em Andamento", dot: "bg-amber-400", cls: "bg-amber-500/15 text-amber-200 border-amber-500/35" },
+  { id: "EM_REVISAO", label: "Em Revisão", dot: "bg-cyan-400", cls: "bg-cyan-500/15 text-cyan-200 border-cyan-500/35" },
+  { id: "CONCLUIDO", label: "Concluído", dot: "bg-emerald-400", cls: "bg-emerald-500/15 text-emerald-200 border-emerald-500/35" },
+];
 
 export function TaskDetailModal({
   task,
@@ -48,11 +48,25 @@ export function TaskDetailModal({
   const router = useRouter();
   const [localTask, setLocalTask] = useState<Task | null>(task);
   const [newSubtask, setNewSubtask] = useState("");
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setLocalTask(task);
     setNewSubtask("");
+    setStatusMenuOpen(false);
   }, [task]);
+
+  useEffect(() => {
+    if (!statusMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (statusMenuRef.current && !statusMenuRef.current.contains(e.target as Node)) {
+        setStatusMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [statusMenuOpen]);
 
   if (!localTask) return null;
 
@@ -129,19 +143,57 @@ export function TaskDetailModal({
             {localTask.priority}
           </span>
 
-          <select
-            value={localTask.status}
-            onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
-            className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border bg-[#0d0e15] focus:outline-none cursor-pointer ${
-              STATUS_LABELS[localTask.status]?.cls || "border-white/10 text-zinc-200"
-            }`}
-          >
-            <option value="BACKLOG">Backlog</option>
-            <option value="A_FAZER">A Fazer</option>
-            <option value="EM_ANDAMENTO">Em Andamento</option>
-            <option value="EM_REVISAO">Em Revisão</option>
-            <option value="CONCLUIDO">Concluído</option>
-          </select>
+          {/* Status Dropdown customizado dark */}
+          <div className="relative" ref={statusMenuRef}>
+            {(() => {
+              const currentStatus =
+                STATUS_OPTIONS.find((s) => s.id === localTask.status) || STATUS_OPTIONS[1];
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setStatusMenuOpen((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full border transition-all hover:brightness-110 ${currentStatus.cls}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${currentStatus.dot}`} />
+                    <span>{currentStatus.label}</span>
+                    <ChevronDown
+                      className={`w-3 h-3 transition-transform ${statusMenuOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+
+                  {statusMenuOpen && (
+                    <div className="absolute left-0 mt-1.5 w-44 rounded-xl bg-[#0b0c12]/95 backdrop-blur-xl border border-white/15 shadow-2xl shadow-black/70 p-1.5 z-50 space-y-0.5">
+                      {STATUS_OPTIONS.map((opt) => {
+                        const active = opt.id === localTask.status;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              handleStatusChange(opt.id);
+                              setStatusMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-mono uppercase transition-colors ${
+                              active
+                                ? "bg-indigo-600/25 text-white font-semibold"
+                                : "text-zinc-300 hover:bg-white/10 hover:text-white"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${opt.dot}`} />
+                              {opt.label}
+                            </span>
+                            {active && <Check className="w-3 h-3 text-indigo-300" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
 
           {proj && (
             <span
