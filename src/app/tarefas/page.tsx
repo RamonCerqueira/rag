@@ -22,6 +22,7 @@ import {
   Check
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { TaskDetailModal } from "@/components/tasks/TaskDetailModal";
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { getPriorityColor, formatMinutes, getLocalDateStr } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,7 @@ export default function TarefasPage() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Partial<Task> | null>(null);
+  const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
   const [newChecklistText, setNewChecklistText] = useState("");
 
   const loadData = () => {
@@ -320,13 +322,17 @@ export default function TarefasPage() {
               return (
                 <div
                   key={t.id}
-                  className={`glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group transition-all ${
+                  onClick={() => setViewingTaskId(t.id)}
+                  className={`glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group transition-all cursor-pointer hover:border-indigo-500/35 hover:bg-white/[0.03] ${
                     isDone ? "opacity-60 bg-white/[0.01]" : ""
                   }`}
                 >
                   <div className="flex items-start gap-3.5 flex-1 min-w-0">
                     <button
-                      onClick={() => handleToggleTaskStatus(t.id, t.status)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleTaskStatus(t.id, t.status);
+                      }}
                       className={`mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center transition-all shrink-0 ${
                         isDone
                           ? "bg-emerald-500 border-emerald-400 text-black shadow-glow-emerald"
@@ -395,18 +401,36 @@ export default function TarefasPage() {
                         <p className="text-xs text-zinc-400 line-clamp-1">{t.description}</p>
                       )}
 
-                      {/* Checklist count if any */}
-                      {t.checklist && t.checklist.length > 0 && (
-                        <div className="text-[11px] text-zinc-500 pt-0.5">
-                          Subtarefas: {t.checklist.filter((c) => c.isCompleted).length} de{" "}
-                          {t.checklist.length}
-                        </div>
-                      )}
+                      {/* Checklist count + progress bar if any */}
+                      {t.checklist && t.checklist.length > 0 && (() => {
+                        const doneSub = t.checklist.filter((c) => c.isCompleted).length;
+                        const totalSub = t.checklist.length;
+                        const pctSub = Math.round((doneSub / totalSub) * 100);
+                        return (
+                          <div className="flex items-center gap-2.5 pt-1">
+                            <span className="text-[11px] text-indigo-300 font-mono">
+                              Subtarefas: {doneSub} de {totalSub}
+                            </span>
+                            <div className="w-20 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all"
+                                style={{ width: `${pctSub}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
+                              • Clique para abrir checklist
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <div
+                    className="flex items-center gap-2 shrink-0 self-end sm:self-center"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {!isDone && (
                       <button
                         onClick={() => router.push(`/foco?taskId=${t.id}`)}
@@ -476,10 +500,7 @@ export default function TarefasPage() {
                       <div
                         key={t.id}
                         className="rounded-xl bg-[#151722] hover:bg-[#1a1d2c] border border-white/10 p-3.5 space-y-2 cursor-pointer transition-all shadow-sm group"
-                        onClick={() => {
-                          setEditingTask(t);
-                          setIsModalOpen(true);
-                        }}
+                        onClick={() => setViewingTaskId(t.id)}
                       >
                         <div className="flex items-center justify-between">
                           <span
@@ -506,7 +527,14 @@ export default function TarefasPage() {
                         </h4>
 
                         <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-white/5">
-                          <span>{t.dueDate || "Sem prazo"}</span>
+                          <div className="flex items-center gap-2">
+                            <span>{t.dueDate || "Sem prazo"}</span>
+                            {t.checklist && t.checklist.length > 0 && (
+                              <span className="text-indigo-300 font-mono">
+                                ☑ {t.checklist.filter((c) => c.isCompleted).length}/{t.checklist.length}
+                              </span>
+                            )}
+                          </div>
                           {/* Quick Column Shift */}
                           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                             {col.id !== "A_FAZER" && (
@@ -553,6 +581,17 @@ export default function TarefasPage() {
           </button>
         </div>
       )}
+
+      {/* Task Detail & Interactive Checklist Modal */}
+      <TaskDetailModal
+        task={viewingTaskId ? tasks.find((t) => t.id === viewingTaskId) || null : null}
+        projects={projects}
+        onClose={() => setViewingTaskId(null)}
+        onEdit={(taskToEdit) => {
+          setEditingTask(taskToEdit);
+          setIsModalOpen(true);
+        }}
+      />
 
       {/* Task Create / Edit Modal */}
       <Modal

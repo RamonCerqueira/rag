@@ -26,6 +26,7 @@ import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { formatMinutes, getLocalDateStr } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { BugLibraryView } from "@/components/bugs/BugLibraryView";
+import { TaskDetailModal } from "@/components/tasks/TaskDetailModal";
 
 export default function ProjetoDetailPage() {
   const params = useParams();
@@ -43,6 +44,7 @@ export default function ProjetoDetailPage() {
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskAssigneeId, setNewTaskAssigneeId] = useState("");
+  const [viewingTaskId, setViewingTaskId] = useState<string | null>(null);
 
   const loadData = () => {
     const p = RAGStore.getProjectById(projectId);
@@ -339,13 +341,17 @@ export default function ProjetoDetailPage() {
                 return (
                   <div
                     key={t.id}
-                    className={`glass-card rounded-2xl p-4 flex items-center justify-between gap-3 ${
+                    onClick={() => setViewingTaskId(t.id)}
+                    className={`glass-card rounded-2xl p-4 flex items-center justify-between gap-3 cursor-pointer hover:border-indigo-500/35 transition-all ${
                       isDone ? "opacity-60 bg-white/[0.01]" : ""
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <button
-                        onClick={() => handleToggleTask(t)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleTask(t);
+                        }}
                         className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-all ${
                           isDone
                             ? "bg-emerald-500 border-emerald-400 text-black shadow-glow-emerald"
@@ -358,15 +364,24 @@ export default function ProjetoDetailPage() {
                         <h4 className={`text-sm font-semibold ${isDone ? "line-through text-zinc-400" : "text-white"}`}>
                           {t.title}
                         </h4>
-                        <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 font-mono">
                           <span>{t.priority}</span>
+                          {t.assigneeName && <span className="text-cyan-300">@{t.assigneeName}</span>}
                           {t.dueDate && <span>• Prazo: {t.dueDate}</span>}
+                          {t.checklist && t.checklist.length > 0 && (
+                            <span className="text-indigo-300">
+                              • Subtarefas: {t.checklist.filter((c) => c.isCompleted).length}/{t.checklist.length}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <button
-                      onClick={() => router.push(`/foco?taskId=${t.id}`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        router.push(`/foco?taskId=${t.id}`);
+                      }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-indigo-600 hover:text-white text-zinc-400 text-xs font-medium border border-white/10"
                     >
                       <Play className="w-3 h-3 fill-current" />
@@ -510,6 +525,13 @@ export default function ProjetoDetailPage() {
           )}
         </div>
       )}
+
+      {/* Task Detail & Interactive Checklist Modal */}
+      <TaskDetailModal
+        task={viewingTaskId ? tasks.find((t) => t.id === viewingTaskId) || null : null}
+        projects={project ? [project] : []}
+        onClose={() => setViewingTaskId(null)}
+      />
 
       {/* Quick Add Task Modal for this project */}
       <Modal
