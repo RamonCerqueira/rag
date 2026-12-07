@@ -25,6 +25,7 @@ import {
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { formatMinutes, getLocalDateStr } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { BugLibraryView } from "@/components/bugs/BugLibraryView";
 import { TaskDetailModal } from "@/components/tasks/TaskDetailModal";
 
@@ -556,18 +557,17 @@ export default function ProjetoDetailPage() {
           {members.length > 0 && (
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Responsável (Opcional)</label>
-              <select
+              <Select
                 value={newTaskAssigneeId}
-                onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="">Sem responsável (livre)</option>
-                {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    @{m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
+                onChange={setNewTaskAssigneeId}
+                options={[
+                  { value: "", label: "Sem responsável (livre)" },
+                  ...members.map((m) => ({
+                    value: m.userId,
+                    label: `@${m.name} (${m.role})`,
+                  })),
+                ]}
+              />
             </div>
           )}
 

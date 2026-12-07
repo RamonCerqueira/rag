@@ -14,6 +14,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { emitToast } from "@/components/ui/ToastContainer";
 
 interface IntegrationConfig {
@@ -559,23 +560,24 @@ export function IntegrationsPanel() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="font-mono text-[11px] text-zinc-400">PROVEDOR DE IA</label>
-              <select
+              <Select
                 value={aiProvider}
-                onChange={(e) => {
-                  const p = e.target.value as IntegrationConfig["aiProvider"];
+                onChange={(v) => {
+                  const p = v as IntegrationConfig["aiProvider"];
                   setAiProvider(p);
                   void fetchModelsForProvider(p, "");
                 }}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
-              >
-                <option value="local">Motor Inteligente R.A.G. (Grátis / Local)</option>
-                <option value="openai">OpenAI (GPT-4o / o4-mini)</option>
-                <option value="gemini">Google Gemini (2.5 / 2.0 Flash)</option>
-                <option value="anthropic">Anthropic Claude (Sonnet / Haiku)</option>
-                <option value="groq">Groq (Llama 3.3 / Mixtral)</option>
-                <option value="deepseek">DeepSeek (Chat / Reasoner)</option>
-                <option value="openrouter">OpenRouter (100+ modelos)</option>
-              </select>
+                triggerClassName="font-mono"
+                options={[
+                  { value: "local", label: "Motor Inteligente R.A.G. (Grátis / Local)", dotClass: "bg-emerald-400" },
+                  { value: "openai", label: "OpenAI (GPT-4o / o4-mini)", dotClass: "bg-teal-400" },
+                  { value: "gemini", label: "Google Gemini (2.5 / 2.0 Flash)", dotClass: "bg-blue-400" },
+                  { value: "anthropic", label: "Anthropic Claude (Sonnet / Haiku)", dotClass: "bg-amber-400" },
+                  { value: "groq", label: "Groq (Llama 3.3 / Mixtral)", dotClass: "bg-orange-400" },
+                  { value: "deepseek", label: "DeepSeek (Chat / Reasoner)", dotClass: "bg-indigo-400" },
+                  { value: "openrouter", label: "OpenRouter (100+ modelos)", dotClass: "bg-violet-400" },
+                ]}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -595,17 +597,12 @@ export function IntegrationsPanel() {
                 )}
               </div>
               {aiModelsList.length > 0 && aiProvider !== "local" ? (
-                <select
+                <Select
                   value={aiModel}
-                  onChange={(e) => setAiModel(e.target.value)}
-                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 font-mono text-xs text-white"
-                >
-                  {aiModelsList.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAiModel}
+                  triggerClassName="font-mono"
+                  options={aiModelsList.map((m) => ({ value: m, label: m }))}
+                />
               ) : (
                 <input
                   value={aiModel}

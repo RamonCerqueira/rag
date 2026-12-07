@@ -23,6 +23,7 @@ import {
   OrgRole,
   OrgPlan,
 } from "@/types/rag.types";
+import { Select } from "@/components/ui/Select";
 import { RAGStore } from "@/lib/storage";
 import { PLAN_LIST, calculatePlanBilling, getPlanConfig } from "@/lib/plans";
 import { formatBRL } from "@/lib/utils";
@@ -483,19 +484,20 @@ export default function EquipePage() {
               placeholder="Segmento"
               className="bg-[#050505] border border-[#1C1C1C] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#7C3AED]"
             />
-            <select
+            <Select
               value={newOrgPlan}
-              onChange={(e) => {
-                const nextP = e.target.value as OrgPlan;
+              onChange={(v) => {
+                const nextP = v as OrgPlan;
                 setNewOrgPlan(nextP);
                 setNewOrgSeats(getPlanConfig(nextP).includedSeats);
               }}
-              className="bg-[#050505] border border-[#1C1C1C] rounded-xl px-3 py-2 text-xs font-mono text-white"
-            >
-              <option value="STARTER">Starter (R$ 59,90)</option>
-              <option value="PRO">Pro (R$ 99,90)</option>
-              <option value="STUDIO">Studio (R$ 199,90)</option>
-            </select>
+              triggerClassName="bg-[#050505] border-[#1C1C1C] font-mono"
+              options={[
+                { value: "STARTER", label: "Starter (R$ 59,90)" },
+                { value: "PRO", label: "Pro (R$ 99,90)" },
+                { value: "STUDIO", label: "Studio (R$ 199,90)" },
+              ]}
+            />
             <input
               type="number"
               min={1}
@@ -604,16 +606,18 @@ export default function EquipePage() {
                   </div>
 
                   {canManage && m.role !== "OWNER" && (
-                    <select
+                    <Select
                       value={m.role}
-                      onChange={(e) => void handleUpdateMemberRole(m.id, e.target.value as OrgRole)}
-                      className="bg-[#0A0A0A] border border-[#1C1C1C] rounded-lg px-2.5 py-1 text-[11px] font-mono text-zinc-200"
-                    >
-                      <option value="ADMIN">Admin</option>
-                      <option value="TECH_LEAD">Tech Lead</option>
-                      <option value="DEV">Dev / Freela</option>
-                      <option value="CLIENT">Cliente (Grátis)</option>
-                    </select>
+                      onChange={(v) => void handleUpdateMemberRole(m.id, v as OrgRole)}
+                      className="min-w-[140px]"
+                      triggerClassName="bg-[#0A0A0A] border-[#1C1C1C] py-1 text-[11px] font-mono"
+                      options={[
+                        { value: "ADMIN", label: "Admin" },
+                        { value: "TECH_LEAD", label: "Tech Lead" },
+                        { value: "DEV", label: "Dev / Freela" },
+                        { value: "CLIENT", label: "Cliente (Grátis)" },
+                      ]}
+                    />
                   )}
                 </div>
               );
@@ -639,16 +643,17 @@ export default function EquipePage() {
                 placeholder="E-mail do dev/freela (opcional)"
                 className="w-full bg-[#050505] border border-[#1C1C1C] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#7C3AED]"
               />
-              <select
+              <Select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as OrgRole)}
-                className="w-full bg-[#050505] border border-[#1C1C1C] rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#7C3AED]"
-              >
-                <option value="DEV">Dev / Freelancer (usa 1 licença)</option>
-                <option value="TECH_LEAD">Tech Lead (usa 1 licença)</option>
-                <option value="ADMIN">Administrador (usa 1 licença)</option>
-                <option value="CLIENT">Cliente — somente leitura (grátis)</option>
-              </select>
+                onChange={(v) => setInviteRole(v as OrgRole)}
+                triggerClassName="bg-[#050505] border-[#1C1C1C] font-mono"
+                options={[
+                  { value: "DEV", label: "Dev / Freelancer (usa 1 licença)" },
+                  { value: "TECH_LEAD", label: "Tech Lead (usa 1 licença)" },
+                  { value: "ADMIN", label: "Administrador (usa 1 licença)" },
+                  { value: "CLIENT", label: "Cliente — somente leitura (grátis)" },
+                ]}
+              />
               <button
                 type="submit"
                 className="w-full py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 font-mono text-xs font-bold"

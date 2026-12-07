@@ -11,6 +11,7 @@ import {
   MemberItem,
 } from "@/types/rag.types";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { emitToast } from "@/components/ui/ToastContainer";
 import { getLocalDateStr } from "@/lib/utils";
 import {
@@ -385,43 +386,42 @@ export function BugLibraryView({
 
         <div className="flex flex-wrap items-center gap-2">
           {!projectId && (
-            <select
+            <Select
               value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              className="bg-[#0d0e15] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
-            >
-              <option value="ALL">Todos os Projetos</option>
-              <option value="NONE">Geral / Infra</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              onChange={setFilterProject}
+              className="min-w-[160px]"
+              options={[
+                { value: "ALL", label: "Todos os Projetos" },
+                { value: "NONE", label: "Geral / Infra" },
+                ...projects.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
           )}
 
-          <select
+          <Select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value as "ALL" | BugStatus)}
-            className="bg-[#0d0e15] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="ALL">Todos Status</option>
-            <option value="ABERTO">Aberto</option>
-            <option value="INVESTIGANDO">Investigando</option>
-            <option value="RESOLVIDO">Resolvido</option>
-          </select>
+            onChange={(v) => setFilterStatus(v as "ALL" | BugStatus)}
+            className="min-w-[140px]"
+            options={[
+              { value: "ALL", label: "Todos Status" },
+              { value: "ABERTO", label: "Aberto", dotClass: "bg-rose-400" },
+              { value: "INVESTIGANDO", label: "Investigando", dotClass: "bg-indigo-400" },
+              { value: "RESOLVIDO", label: "Resolvido", dotClass: "bg-emerald-400" },
+            ]}
+          />
 
-          <select
+          <Select
             value={filterSeverity}
-            onChange={(e) => setFilterSeverity(e.target.value as "ALL" | BugSeverity)}
-            className="bg-[#0d0e15] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="ALL">Todas Severidades</option>
-            <option value="CRITICA">Crítica</option>
-            <option value="ALTA">Alta</option>
-            <option value="MEDIA">Média</option>
-            <option value="BAIXA">Baixa</option>
-          </select>
+            onChange={(v) => setFilterSeverity(v as "ALL" | BugSeverity)}
+            className="min-w-[155px]"
+            options={[
+              { value: "ALL", label: "Todas Severidades" },
+              { value: "CRITICA", label: "Crítica", dotClass: "bg-rose-500" },
+              { value: "ALTA", label: "Alta", dotClass: "bg-orange-400" },
+              { value: "MEDIA", label: "Média", dotClass: "bg-amber-400" },
+              { value: "BAIXA", label: "Baixa", dotClass: "bg-zinc-400" },
+            ]}
+          />
 
           <button
             onClick={openCreateModal}
@@ -739,60 +739,56 @@ export function BugLibraryView({
             {!projectId && (
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Projeto</label>
-                <select
+                <Select
                   value={formProjectId}
-                  onChange={(e) => setFormProjectId(e.target.value)}
-                  className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="">Geral / Infraestrutura</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setFormProjectId}
+                  options={[
+                    { value: "", label: "Geral / Infraestrutura" },
+                    ...projects.map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                />
               </div>
             )}
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Status</label>
-              <select
+              <Select
                 value={formStatus}
-                onChange={(e) => setFormStatus(e.target.value as BugStatus)}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="ABERTO">Aberto</option>
-                <option value="INVESTIGANDO">Investigando</option>
-                <option value="RESOLVIDO">Resolvido</option>
-              </select>
+                onChange={(v) => setFormStatus(v as BugStatus)}
+                options={[
+                  { value: "ABERTO", label: "Aberto", dotClass: "bg-rose-400" },
+                  { value: "INVESTIGANDO", label: "Investigando", dotClass: "bg-indigo-400" },
+                  { value: "RESOLVIDO", label: "Resolvido", dotClass: "bg-emerald-400" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Severidade</label>
-              <select
+              <Select
                 value={formSeverity}
-                onChange={(e) => setFormSeverity(e.target.value as BugSeverity)}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="BAIXA">Baixa</option>
-                <option value="MEDIA">Média</option>
-                <option value="ALTA">Alta</option>
-                <option value="CRITICA">Crítica</option>
-              </select>
+                onChange={(v) => setFormSeverity(v as BugSeverity)}
+                options={[
+                  { value: "BAIXA", label: "Baixa", dotClass: "bg-zinc-400" },
+                  { value: "MEDIA", label: "Média", dotClass: "bg-amber-400" },
+                  { value: "ALTA", label: "Alta", dotClass: "bg-orange-400" },
+                  { value: "CRITICA", label: "Crítica", dotClass: "bg-rose-500" },
+                ]}
+              />
             </div>
 
             {projectId && (
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Ambiente</label>
-                <select
+                <Select
                   value={formEnv}
-                  onChange={(e) => setFormEnv(e.target.value as BugEnvironment)}
-                  className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="PROD">Produção</option>
-                  <option value="STAGING">Staging</option>
-                  <option value="LOCAL">Local</option>
-                </select>
+                  onChange={(v) => setFormEnv(v as BugEnvironment)}
+                  options={[
+                    { value: "PROD", label: "Produção", dotClass: "bg-rose-400" },
+                    { value: "STAGING", label: "Staging", dotClass: "bg-amber-400" },
+                    { value: "LOCAL", label: "Local", dotClass: "bg-cyan-400" },
+                  ]}
+                />
               </div>
             )}
           </div>
@@ -801,15 +797,15 @@ export function BugLibraryView({
             {!projectId && (
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Ambiente</label>
-                <select
+                <Select
                   value={formEnv}
-                  onChange={(e) => setFormEnv(e.target.value as BugEnvironment)}
-                  className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="PROD">Produção</option>
-                  <option value="STAGING">Staging</option>
-                  <option value="LOCAL">Local</option>
-                </select>
+                  onChange={(v) => setFormEnv(v as BugEnvironment)}
+                  options={[
+                    { value: "PROD", label: "Produção", dotClass: "bg-rose-400" },
+                    { value: "STAGING", label: "Staging", dotClass: "bg-amber-400" },
+                    { value: "LOCAL", label: "Local", dotClass: "bg-cyan-400" },
+                  ]}
+                />
               </div>
             )}
             <div className={projectId ? "sm:col-span-2" : ""}>
@@ -969,18 +965,17 @@ export function BugLibraryView({
               <label className="block text-xs font-semibold text-zinc-300 mb-1">
                 Atribuir Responsável
               </label>
-              <select
+              <Select
                 value={taskAssigneeId}
-                onChange={(e) => setTaskAssigneeId(e.target.value)}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="">Sem responsável (livre na sprint)</option>
-                {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    @{m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
+                onChange={setTaskAssigneeId}
+                options={[
+                  { value: "", label: "Sem responsável (livre na sprint)" },
+                  ...members.map((m) => ({
+                    value: m.userId,
+                    label: `@${m.name} (${m.role})`,
+                  })),
+                ]}
+              />
             </div>
           )}
 

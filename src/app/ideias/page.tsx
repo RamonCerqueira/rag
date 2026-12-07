@@ -19,6 +19,7 @@ import {
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { getIdeaStatusBadge } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { useRouter } from "next/navigation";
 
 const IDEA_STAGES: IdeaStatus[] = [
@@ -358,34 +359,29 @@ export default function IdeiasPage() {
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Potencial (1 a 5 Estrelas)</label>
-              <select
-                value={newIdea.potential}
-                onChange={(e) => setNewIdea({ ...newIdea, potential: parseInt(e.target.value) })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
-              >
-                <option value={5}>★★★★★ (5 - Altíssimo Potencial)</option>
-                <option value={4}>★★★★☆ (4 - Alto Potencial)</option>
-                <option value={3}>★★★☆☆ (3 - Médio Potencial)</option>
-                <option value={2}>★★☆☆☆ (2 - Baixo)</option>
-                <option value={1}>★☆☆☆☆ (1 - Experimental)</option>
-              </select>
+              <Select
+                value={String(newIdea.potential)}
+                onChange={(v) => setNewIdea({ ...newIdea, potential: parseInt(v) })}
+                triggerClassName="font-mono"
+                options={[
+                  { value: "5", label: "★★★★★ (5 - Altíssimo Potencial)" },
+                  { value: "4", label: "★★★★☆ (4 - Alto Potencial)" },
+                  { value: "3", label: "★★★☆☆ (3 - Médio Potencial)" },
+                  { value: "2", label: "★★☆☆☆ (2 - Baixo)" },
+                  { value: "1", label: "★☆☆☆☆ (1 - Experimental)" },
+                ]}
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Status no Funil</label>
-              <select
+              <Select
                 value={newIdea.status}
-                onChange={(e) => setNewIdea({ ...newIdea, status: e.target.value as IdeaStatus })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-              >
-                {IDEA_STAGES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setNewIdea({ ...newIdea, status: v as IdeaStatus })}
+                options={IDEA_STAGES.map((s) => ({ value: s, label: s }))}
+              />
             </div>
 
             <div>

@@ -22,6 +22,7 @@ import {
   Check
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { TaskDetailModal } from "@/components/tasks/TaskDetailModal";
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
 import { getPriorityColor, formatMinutes, getLocalDateStr } from "@/lib/utils";
@@ -253,45 +254,44 @@ export default function TarefasPage() {
 
         {/* Project, Team & Priority Selectors */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             value={selectedAssignee}
-            onChange={(e) => setSelectedAssignee(e.target.value)}
-            className="bg-[#0c0d14] border border-cyan-400/25 rounded-xl px-2.5 py-1.5 text-xs font-mono text-cyan-200 focus:outline-none focus:border-cyan-400"
-          >
-            <option value="ALL">Toda a Equipe</option>
-            <option value="MINE">Minhas Tasks</option>
-            <option value="UNASSIGNED">Sem Responsável</option>
-            {RAGStore.getMembers().map((m) => (
-              <option key={m.userId} value={m.userId}>
-                @{m.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedAssignee}
+            className="min-w-[155px]"
+            triggerClassName="border-cyan-400/25 font-mono text-cyan-200"
+            options={[
+              { value: "ALL", label: "Toda a Equipe" },
+              { value: "MINE", label: "Minhas Tasks", dotClass: "bg-cyan-400" },
+              { value: "UNASSIGNED", label: "Sem Responsável", dotClass: "bg-zinc-500" },
+              ...RAGStore.getMembers().map((m) => ({
+                value: m.userId,
+                label: `@${m.name}`,
+              })),
+            ]}
+          />
 
-          <select
+          <Select
             value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="bg-[#0c0d14] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="ALL">Todos os Projetos</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedProjectId}
+            className="min-w-[155px]"
+            options={[
+              { value: "ALL", label: "Todos os Projetos" },
+              ...projects.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
 
-          <select
+          <Select
             value={selectedPriority}
-            onChange={(e) => setSelectedPriority(e.target.value)}
-            className="bg-[#0c0d14] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="ALL">Todas as Prioridades</option>
-            <option value="URGENTE">Urgente</option>
-            <option value="ALTA">Alta</option>
-            <option value="NORMAL">Normal</option>
-            <option value="BAIXA">Baixa</option>
-          </select>
+            onChange={setSelectedPriority}
+            className="min-w-[165px]"
+            options={[
+              { value: "ALL", label: "Todas as Prioridades" },
+              { value: "URGENTE", label: "Urgente", dotClass: "bg-rose-500" },
+              { value: "ALTA", label: "Alta", dotClass: "bg-amber-400" },
+              { value: "NORMAL", label: "Normal", dotClass: "bg-indigo-400" },
+              { value: "BAIXA", label: "Baixa", dotClass: "bg-zinc-400" },
+            ]}
+          />
         </div>
       </div>
 
@@ -630,49 +630,42 @@ export default function TarefasPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Status</label>
-              <select
+              <Select
                 value={editingTask?.status || "A_FAZER"}
-                onChange={(e) => setEditingTask({ ...editingTask, status: e.target.value as TaskStatus })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                {STATUS_COLUMNS.map((col) => (
-                  <option key={col.id} value={col.id}>
-                    {col.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setEditingTask({ ...editingTask, status: v as TaskStatus })}
+                options={STATUS_COLUMNS.map((col) => ({
+                  value: col.id,
+                  label: col.label,
+                }))}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Prioridade</label>
-              <select
+              <Select
                 value={editingTask?.priority || "NORMAL"}
-                onChange={(e) => setEditingTask({ ...editingTask, priority: e.target.value as Priority })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="URGENTE">Urgente</option>
-                <option value="ALTA">Alta</option>
-                <option value="NORMAL">Normal</option>
-                <option value="BAIXA">Baixa</option>
-              </select>
+                onChange={(v) => setEditingTask({ ...editingTask, priority: v as Priority })}
+                options={[
+                  { value: "URGENTE", label: "Urgente", dotClass: "bg-rose-500" },
+                  { value: "ALTA", label: "Alta", dotClass: "bg-amber-400" },
+                  { value: "NORMAL", label: "Normal", dotClass: "bg-indigo-400" },
+                  { value: "BAIXA", label: "Baixa", dotClass: "bg-zinc-400" },
+                ]}
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Projeto Relacionado</label>
-              <select
+              <Select
                 value={editingTask?.projectId || ""}
-                onChange={(e) => setEditingTask({ ...editingTask, projectId: e.target.value || undefined })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="">Nenhum (Geral)</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setEditingTask({ ...editingTask, projectId: v || undefined })}
+                options={[
+                  { value: "", label: "Nenhum (Geral)" },
+                  ...projects.map((p) => ({ value: p.id, label: p.name })),
+                ]}
+              />
             </div>
 
             <div>
@@ -691,18 +684,17 @@ export default function TarefasPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Responsável (Dev / Freela)</label>
-              <select
+              <Select
                 value={editingTask?.assigneeId || ""}
-                onChange={(e) => setEditingTask({ ...editingTask, assigneeId: e.target.value || undefined })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="">Sem responsável</option>
-                {RAGStore.getMembers().map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setEditingTask({ ...editingTask, assigneeId: v || undefined })}
+                options={[
+                  { value: "", label: "Sem responsável" },
+                  ...RAGStore.getMembers().map((m) => ({
+                    value: m.userId,
+                    label: `${m.name} (${m.role})`,
+                  })),
+                ]}
+              />
             </div>
 
             <div>

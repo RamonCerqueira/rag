@@ -6,6 +6,7 @@ import { RAGStore, subscribeToStore } from "@/lib/storage";
 import { FocusSession, Project, Task } from "@/types/rag.types";
 import { DollarSign, Clock, Download, FolderKanban, Users, Crown, Lock } from "lucide-react";
 import { formatMinutes, formatBRL } from "@/lib/utils";
+import { Select } from "@/components/ui/Select";
 import { calculatePlanBilling, getPlanConfig } from "@/lib/plans";
 
 export default function FinanceiroPage() {
@@ -139,18 +140,16 @@ export default function FinanceiroPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <Select
             value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="bg-[#0A0A0A] border border-[#1C1C1C] rounded-xl px-3 py-2 text-xs font-mono text-white"
-          >
-            <option value="ALL">Todos os Projetos</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedProjectId}
+            className="min-w-[180px]"
+            triggerClassName="bg-[#0A0A0A] border-[#1C1C1C] font-mono"
+            options={[
+              { value: "ALL", label: "Todos os Projetos" },
+              ...projects.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
 
           {planCfg.features.timesheetExport ? (
             <button

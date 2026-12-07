@@ -14,6 +14,7 @@ import {
   Globe,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { useRouter } from "next/navigation";
 import { emitToast } from "@/components/ui/ToastContainer";
 
@@ -349,19 +350,16 @@ export default function ProjetosPage() {
             )}
 
             {ghRepos.length > 0 && (
-              <select
-                defaultValue=""
-                onChange={(e) => handleSelectGithubRepo(e.target.value)}
-                className="w-full bg-black/60 border border-cyan-400/25 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
-              >
-                <option value="">Selecione um repositório para preencher automaticamente...</option>
-                {ghRepos.map((r) => (
-                  <option key={r.id} value={String(r.id)}>
-                    {r.isPrivate ? "🔒 " : "🌐 "}
-                    {r.fullName} {r.language ? `(${r.language})` : ""}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value=""
+                onChange={(v) => handleSelectGithubRepo(v)}
+                placeholder="Selecione um repositório para preencher automaticamente..."
+                triggerClassName="border-cyan-400/25 font-mono"
+                options={ghRepos.map((r) => ({
+                  value: String(r.id),
+                  label: `${r.isPrivate ? "🔒 " : "🌐 "}${r.fullName}${r.language ? ` (${r.language})` : ""}`,
+                }))}
+              />
             )}
           </div>
 
@@ -404,30 +402,30 @@ export default function ProjetosPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Status</label>
-              <select
+              <Select
                 value={newProject.status}
-                onChange={(e) => setNewProject({ ...newProject, status: e.target.value as ProjectStatus })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="ATIVO">Ativo</option>
-                <option value="PLANEJAMENTO">Planejamento</option>
-                <option value="EM_ESPERA">Em Espera</option>
-                <option value="CONCLUIDO">Concluído</option>
-              </select>
+                onChange={(v) => setNewProject({ ...newProject, status: v as ProjectStatus })}
+                options={[
+                  { value: "ATIVO", label: "Ativo", dotClass: "bg-emerald-400" },
+                  { value: "PLANEJAMENTO", label: "Planejamento", dotClass: "bg-indigo-400" },
+                  { value: "EM_ESPERA", label: "Em Espera", dotClass: "bg-amber-400" },
+                  { value: "CONCLUIDO", label: "Concluído", dotClass: "bg-cyan-400" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">Prioridade</label>
-              <select
+              <Select
                 value={newProject.priority}
-                onChange={(e) => setNewProject({ ...newProject, priority: e.target.value as Priority })}
-                className="w-full bg-[#0d0e15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="URGENTE">Urgente</option>
-                <option value="ALTA">Alta</option>
-                <option value="NORMAL">Normal</option>
-                <option value="BAIXA">Baixa</option>
-              </select>
+                onChange={(v) => setNewProject({ ...newProject, priority: v as Priority })}
+                options={[
+                  { value: "URGENTE", label: "Urgente", dotClass: "bg-rose-500" },
+                  { value: "ALTA", label: "Alta", dotClass: "bg-amber-400" },
+                  { value: "NORMAL", label: "Normal", dotClass: "bg-indigo-400" },
+                  { value: "BAIXA", label: "Baixa", dotClass: "bg-zinc-400" },
+                ]}
+              />
             </div>
           </div>
 

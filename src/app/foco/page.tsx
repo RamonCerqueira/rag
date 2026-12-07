@@ -14,6 +14,7 @@ import {
   VolumeX
 } from "lucide-react";
 import { triggerTaskCelebration } from "@/components/ui/Confetti";
+import { Select } from "@/components/ui/Select";
 
 // Web Audio API Focus Chime
 function playFocusChime() {
@@ -209,10 +210,9 @@ function FocusContent() {
       {/* Seletor rápido das minhas tasks atribuídas */}
       {!isRunning && (
         <div className="rounded-xl border border-[#1C1C1C] bg-[#0A0A0A] p-3">
-          <select
+          <Select
             value={selectedTaskId}
-            onChange={(e) => {
-              const id = e.target.value;
+            onChange={(id) => {
               setSelectedTaskId(id);
               if (!id) {
                 setFocusTitle("Sessão de Foco Livre");
@@ -229,22 +229,22 @@ function FocusContent() {
                 setProjectName(proj ? proj.name.toUpperCase() : "GERAL");
               }
             }}
-            className="w-full bg-[#050505] border border-[#1C1C1C] rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#7C3AED]"
-          >
-            <option value="">Sessão de Foco Livre (ou escolha uma task atribuída a você)</option>
-            {RAGStore.getTasks()
-              .filter(
-                (t) =>
-                  t.status !== "CONCLUIDO" &&
-                  t.status !== "ARQUIVADO" &&
-                  (!t.assigneeId || t.assigneeId === RAGStore.getUser().id)
-              )
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  [{t.priority}] {t.title}
-                </option>
-              ))}
-          </select>
+            triggerClassName="bg-[#050505] border-[#1C1C1C]"
+            options={[
+              { value: "", label: "Sessão de Foco Livre (ou escolha uma task atribuída a você)" },
+              ...RAGStore.getTasks()
+                .filter(
+                  (t) =>
+                    t.status !== "CONCLUIDO" &&
+                    t.status !== "ARQUIVADO" &&
+                    (!t.assigneeId || t.assigneeId === RAGStore.getUser().id)
+                )
+                .map((t) => ({
+                  value: t.id,
+                  label: `[${t.priority}] ${t.title}`,
+                })),
+            ]}
+          />
         </div>
       )}
 

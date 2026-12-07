@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Building2, User, Mail, Lock, Users, ArrowRight, Sparkles, Check, Terminal } from "lucide-react";
 import { TechGridBeamsCanvas } from "@/components/ui/TechGridBeamsCanvas";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { Select } from "@/components/ui/Select";
 import { OrgPlan } from "@/types/rag.types";
 import { PLAN_LIST, calculatePlanBilling } from "@/lib/plans";
 import { formatBRL } from "@/lib/utils";
@@ -206,17 +207,18 @@ function CadastroForm() {
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-mono text-zinc-400 block">SEGMENTO</label>
-                  <select
+                  <Select
                     value={segment}
-                    onChange={(e) => setSegment(e.target.value)}
-                    className="w-full bg-[#050505] border border-[#1C1C1C] focus:border-[#7C3AED] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none"
-                  >
-                    <option value="Software & Freela">Software & Freela</option>
-                    <option value="Agência Digital">Agência Digital</option>
-                    <option value="Consultoria Tech">Consultoria Tech</option>
-                    <option value="Startup / Produto">Startup / Produto</option>
-                    <option value="Equipe Interna TI">Equipe Interna TI</option>
-                  </select>
+                    onChange={setSegment}
+                    triggerClassName="bg-[#050505] border-[#1C1C1C] py-2.5 text-sm"
+                    options={[
+                      { value: "Software & Freela", label: "Software & Freela" },
+                      { value: "Agência Digital", label: "Agência Digital" },
+                      { value: "Consultoria Tech", label: "Consultoria Tech" },
+                      { value: "Startup / Produto", label: "Startup / Produto" },
+                      { value: "Equipe Interna TI", label: "Equipe Interna TI" },
+                    ]}
+                  />
                 </div>
               </div>
 
